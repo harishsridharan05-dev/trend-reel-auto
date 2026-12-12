@@ -24,7 +24,10 @@ kokoro>=0.9; python_version < "3.13"
 
 # Added in later milestones (left commented until needed so setup stays fast)
 # langgraph            # M7 orchestration
-# faster-whisper rembg        # M6 captions / compositing
+# Milestone 6: captions and product cut-outs (rembg not used: it downloads models from GitHub)
+faster-whisper>=1.0
+onnxruntime>=1.17
+huggingface_hub>=0.23
 
 # streamlit plotly     # M8 UI
 # python-telegram-bot apscheduler   # M9
