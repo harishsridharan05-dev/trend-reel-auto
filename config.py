@@ -14,9 +14,13 @@ ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 
 # ── Models (change freely) ────────────────────────────────
-MODEL_REASONING = os.getenv("MODEL_REASONING", "gemini-2.5-flash")
-MODEL_CHEAP = os.getenv("MODEL_CHEAP", "gemini-2.5-flash-lite")
-MODEL_IMAGE = os.getenv("MODEL_IMAGE", "gemini-2.5-flash-image")
+# Probed against the free tier on 2026-12-12: the 2.5 models return 404 for
+# new keys. 3.6-flash is the newest Flash with demo-friendly latency (~5-8s;
+# 3.7/3.8-flash work but take 30-50s per call). 3.5-flash-lite answers in <1s.
+MODEL_REASONING = os.getenv("MODEL_REASONING", "gemini-3.6-flash")
+MODEL_CHEAP = os.getenv("MODEL_CHEAP", "gemini-3.5-flash-lite")
+# Free-tier image quota can be zero; the AI Reel Producer falls back to Pexels.
+MODEL_IMAGE = os.getenv("MODEL_IMAGE", "gemini-3.1-flash-image")
 
 # ── Paths ─────────────────────────────────────────────────
 BRAND_BRAIN_PATH = ROOT / "brand_brain.json"
