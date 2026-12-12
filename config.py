@@ -63,6 +63,9 @@ EDGE_VOICE = os.getenv("EDGE_VOICE", "en-IN-NeerjaNeural")
 # Visual sources tried in order for each scene; "graphic" (built-in, no key) always works.
 VISUAL_PROVIDERS = [p.strip() for p in os.getenv("VISUAL_PROVIDERS", "gemini,pixabay,pexels,graphic").split(",")
                     if p.strip()]
+# AI reels rendered per full run (best judge scores first); the rest wait as "deferred" for the UI.
+# Each reel takes ~1.5 min to render (up to 3 versions with self-review), so 2 keeps a run near 10 minutes.
+MAX_AI_REELS_PER_RUN = int(os.getenv("MAX_AI_REELS_PER_RUN", "2"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 # Retry / backoff for every external call

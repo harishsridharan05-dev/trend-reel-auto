@@ -23,7 +23,9 @@ edge-tts>=6.1
 kokoro>=0.9; python_version < "3.13"
 
 # Added in later milestones (left commented until needed so setup stays fast)
-# langgraph            # M7 orchestration
+# Milestone 7: orchestration
+langgraph>=0.2
+
 # Milestone 6: captions and product cut-outs (rembg not used: it downloads models from GitHub)
 faster-whisper>=1.0
 onnxruntime>=1.17

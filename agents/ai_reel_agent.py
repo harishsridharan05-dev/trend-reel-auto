@@ -105,6 +105,11 @@ def next_version(concept_id: str) -> int:
     return n
 
 
+def end_card_offer(concept: ContentConcept, brand: BrandBrain) -> str:
+    """The end card always shows a demo offer: the concept's (already validated) or the first dummy offer."""
+    return concept.offer or (brand.dummy_offers[0] if brand.dummy_offers else "")
+
+
 # ── main entry point ───────────────────────────────────────
 
 def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: BrandBrain | None = None,
@@ -178,7 +183,7 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     if voice_path and durations != voice.line_durations:
         voice_path = _respace_voice(voice.path, voice.line_durations, durations)
     total = assemble_reel(AssemblyInput(storyboard=storyboard, visuals=visuals, durations=durations,
-                                        voice_path=voice_path, offer=concept.offer, words=words,
+                                        voice_path=voice_path, offer=end_card_offer(concept, brand), words=words,
                                         music_path=str(track) if track else None), brand, out)
     if not TARGET_TOTAL[0] <= total <= TARGET_TOTAL[1] + 1:
         warnings.append(f"reel is {total:.1f}s (target {TARGET_TOTAL[0]:.0f}-{TARGET_TOTAL[1]:.0f}s)")
@@ -275,11 +280,58 @@ def apply_fixes(sb: Storyboard, report: ReviewReport, brand: BrandBrain) -> tupl
     return sb.model_copy(update={"hook_text": hook, "scenes": [scenes[s.scene_no] for s in sb.scenes]}), refresh, log_
 
 
+def review_step(res: ReelResult, reviewer: Callable[[str, Storyboard], ReviewReport], emit: Emit) -> ReviewAttempt:
+    """Review one rendered version. A review outage passes the reel on to humans, with a warning."""
+    from tools.review import decide
+
+    emit(f"🔍 Self-review: watching {Path(res.path).name}…")
+    try:
+        report = reviewer(res.path, res.storyboard)
+    except Exception as exc:  # noqa: BLE001 - no review must not lose the reel; humans still approve
+        msg = f"self-review unavailable ({str(exc)[:120]})"
+        emit(f"   ⚠️ {msg}; sending to human approval without it")
+        res.warnings.append(msg)
+        return ReviewAttempt(res.version, res.path, None, True, [msg], res)
+    passed, reasons = decide(report)
+    emit(f"   {'✅ passed' if passed else '❌ failed'} · quality {report.visual_quality}/10 · "
+         f"{len(report.issues)} issue(s)" + ("" if passed else f" · {'; '.join(reasons)}"))
+    return ReviewAttempt(res.version, res.path, report, passed, reasons, res)
+
+
+@dataclass
+class RetryPlan:
+    """What the next render should change: a fixed storyboard, scenes to keep, media to avoid."""
+
+    storyboard: Storyboard
+    visuals: dict[int, VisualAsset]
+    avoid: set[str]
+    changes: list[str]
+
+
+def plan_retry(attempt: ReviewAttempt, brand: BrandBrain, avoid: set[str] | None = None) -> RetryPlan:
+    """Turn a failed review into the inputs for the next render (``changes`` empty → nothing to fix)."""
+    res = attempt.result
+    sb, refresh, changes = apply_fixes(res.storyboard, attempt.report, brand) if attempt.report else \
+        (res.storyboard, set(), [])
+    avoid = set(avoid or ()) | {v.path for v in res.visuals if v.scene_no in refresh}
+    keep = {v.scene_no: v for v in res.visuals if v.scene_no not in refresh}
+    return RetryPlan(sb, keep, avoid, changes)
+
+
+def fallback_reason(attempts: list[ReviewAttempt]) -> str:
+    last = attempts[-1] if attempts else None
+    return (f"The AI reel did not pass self-review after {len(attempts)} attempt(s): "
+            + "; ".join(last.reasons if last else ["unknown"]))
+
+
 def produce_with_review(concept: ContentConcept, trend: Trend | None = None, brand: BrandBrain | None = None,
                         client: GeminiClient | None = None, emit: Emit | None = None,
                         max_retries: int = MAX_REVIEW_RETRIES, reviewer=None) -> ReelOutcome:
-    """Produce → review → fix → re-render (≤ ``max_retries`` times). Never raises for review problems."""
-    from tools.review import decide, review_reel
+    """Produce → review → fix → re-render (≤ ``max_retries`` times). Never raises for review problems.
+
+    The LangGraph pipeline (``graph.py``) runs the same steps as separate nodes.
+    """
+    from tools.review import review_reel
 
     brand = brand or load_brand()
     client = client or GeminiClient()
@@ -288,38 +340,23 @@ def produce_with_review(concept: ContentConcept, trend: Trend | None = None, bra
     outcome = ReelOutcome(concept_id=concept.concept_id, passed=False)
     sb, visuals, avoid = None, None, set()
 
-    for attempt in range(max_retries + 1):
+    for attempt_no in range(max_retries + 1):
         res = produce_reel(concept, trend, brand, client, emit, storyboard=sb, visuals=visuals, avoid_media=avoid)
-        emit(f"🔍 Self-review: watching {Path(res.path).name}…")
-        try:
-            report = reviewer(res.path, res.storyboard)
-        except Exception as exc:  # noqa: BLE001 - no review must not lose the reel; humans still approve
-            msg = f"self-review unavailable ({str(exc)[:120]})"
-            emit(f"   ⚠️ {msg}; sending to human approval without it")
-            res.warnings.append(msg)
-            outcome.attempts.append(ReviewAttempt(res.version, res.path, None, True, [msg], res))
+        attempt = review_step(res, reviewer, emit)
+        outcome.attempts.append(attempt)
+        if attempt.passed:
             outcome.passed = True
             return outcome
-        passed, reasons = decide(report)
-        outcome.attempts.append(ReviewAttempt(res.version, res.path, report, passed, reasons, res))
-        emit(f"   {'✅ passed' if passed else '❌ failed'} · quality {report.visual_quality}/10 · "
-             f"{len(report.issues)} issue(s)" + ("" if passed else f" · {'; '.join(reasons)}"))
-        if passed:
-            outcome.passed = True
-            return outcome
-        if attempt == max_retries:
+        if attempt_no == max_retries:
             break
-        sb, refresh, changes = apply_fixes(res.storyboard, report, brand)
-        if not changes:
+        plan = plan_retry(attempt, brand, avoid)
+        if not plan.changes:
             emit("   no automatic fix available")
             break
-        for c in changes:
+        for c in plan.changes:
             emit(f"   🔧 {c}")
-        avoid |= {v.path for v in res.visuals if v.scene_no in refresh}
-        visuals = {v.scene_no: v for v in res.visuals if v.scene_no not in refresh}
+        sb, visuals, avoid = plan.storyboard, plan.visuals, plan.avoid
 
-    last = outcome.final
-    outcome.fallback_reason = (f"The AI reel did not pass self-review after {len(outcome.attempts)} attempt(s): "
-                               + "; ".join(last.reasons if last else ["unknown"]))
+    outcome.fallback_reason = fallback_reason(outcome.attempts)
     emit(f"↩️ Falling back to a team shoot: {outcome.fallback_reason}")
     return outcome

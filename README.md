@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 6 (captions, music, product cut-outs, self-review loop)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 7 (LangGraph pipeline + CLI)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -14,11 +14,29 @@ pip install -r requirements.txt
 cp .env.example .env        # add GEMINI_API_KEY
 python -m scripts.hello_gemini
 python -m pytest -q
+python graph.py --scan            # ★ the whole pipeline in one go (about 10 min), prints a summary
 python -m agents.trend_scout     # today's trends
 python -m scripts.concepts       # trends → concepts → judge scores → AI / team route
 python -m scripts.team_briefs    # call sheets + PDFs for team-routed concepts (outputs/scripts/)
 python -m scripts.ai_reel        # one AI reel MP4 + self-review (outputs/reels/); --concept c04, --no-review
 ```
+
+### The full pipeline (`graph.py`)
+
+```
+trend_scout → content_writer → feasibility_judge
+   [route_after_judge]     → ai_reel_agent | team_script_agent | approval_queue
+ai_reel_agent → ai_review
+   [route_after_ai_review] → ai_reel_agent (fix + retry, max 2) | ai_done
+ai_done
+   [route_after_ai_done]   → next AI concept | team_script_agent | approval_queue
+team_script_agent → approval_queue → end
+```
+
+- Options: `--max-reels N` (default `MAX_AI_REELS_PER_RUN=2`, best judge scores first; the rest are marked *deferred*), `--no-review`, `--no-grounding`, `--diagram` (prints the graph as Mermaid).
+- AI reels that fail self-review, or fail to render, become team call sheets in the same batched call as the team concepts.
+- Each step's progress lines are printed, kept in the run's log in the database, and can be streamed to the UI (`run_pipeline(events=queue)`).
+- A step that fails (e.g. quota) ends the run as `failed` with a plain-English reason; nothing is ever posted.
 
 ### Trend sources
 
@@ -67,6 +85,7 @@ If every source is down, trends come from the model's general knowledge and are 
 | `tools/visuals.py`, `tools/voice.py`, `tools/assembly.py` | Visual fallback chain, Kokoro/edge-tts voice, MoviePy render with watermark and end card |
 | `tools/captions.py`, `tools/music.py`, `tools/cutout.py` | Word-timed captions, mood-picked ducked music, product background removal |
 | `tools/review.py` | ⑤ Gemini video self-review and the pass rule |
+| `graph.py` | ⑦ LangGraph state graph, conditional routing, CLI (`--scan`) |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |
 | `tools/safety.py` | Injection guard (`<untrusted_data>`), no-go keyword filter |

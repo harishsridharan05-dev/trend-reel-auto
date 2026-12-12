@@ -229,6 +229,12 @@ def save_concepts(run_id: int, concepts: list, verdicts: list, db_path: Path | N
                                                        v.model_dump_json(), int(v.overridden), ts))
 
 
+def set_concept_status(run_id: int, concept_id: str, status: str, db_path: Path | None = None) -> None:
+    """Move a concept along draft → pending_approval → approved | rejected → produced → posted (or 'deferred')."""
+    with connect(db_path) as conn:
+        conn.execute("UPDATE concepts SET status = ? WHERE run_id = ? AND concept_id = ?", (status, run_id, concept_id))
+
+
 # ── Team scripts ──────────────────────────────────────────
 
 def save_team_script(run_id: int, script, pdf_path: str | None, db_path: Path | None = None) -> int:

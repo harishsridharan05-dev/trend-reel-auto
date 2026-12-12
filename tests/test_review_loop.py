@@ -188,3 +188,11 @@ def test_pixabay_relevance_filters_off_topic_hits():
     assert relevance(horses, "chilled soda cans ice") == 0
     assert relevance(cans, "chilled soda cans ice") >= 2
     assert relevance({"tags": "party, friends"}, "a living room party") == 1
+
+
+def test_end_card_always_has_a_demo_offer():
+    from agents.ai_reel_agent import end_card_offer
+    brand = load_brand()
+    c = _concept()
+    assert end_card_offer(c, brand) == brand.dummy_offers[0]
+    assert end_card_offer(c.model_copy(update={"offer": brand.dummy_offers[1]}), brand) == brand.dummy_offers[1]
