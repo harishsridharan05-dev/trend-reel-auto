@@ -63,6 +63,15 @@ def extract_json(text: str) -> Any:
     return json.loads(text[start : end + 1])
 
 
+def safety_settings() -> list:
+    """Gemini's own content filters on every call (brand safety layer, on top of our keyword checks)."""
+    from google.genai import types
+
+    cats = ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            "HARM_CATEGORY_DANGEROUS_CONTENT")
+    return [types.SafetySetting(category=c, threshold="BLOCK_MEDIUM_AND_ABOVE") for c in cats]
+
+
 class GeminiClient:
     """Structured-output Gemini client with retry and caching.
 
@@ -107,7 +116,7 @@ class GeminiClient:
         model = model or config.MODEL_IMAGE
         if self.demo_cache:
             raise CacheMiss("Demo Cache Mode: image generation is off.")
-        cfg = types.GenerateContentConfig(response_modalities=["IMAGE"],
+        cfg = types.GenerateContentConfig(response_modalities=["IMAGE"], safety_settings=safety_settings(),
                                           image_config=types.ImageConfig(aspect_ratio=aspect_ratio))
         resp = with_retry(lambda: self.sdk.models.generate_content(model=model, contents=prompt, config=cfg),
                           what="Gemini image", max_attempts=max_attempts)
@@ -170,7 +179,7 @@ class GeminiClient:
               max_attempts: int | None = None) -> tuple[M, list[dict[str, str]]]:
         from google.genai import types
 
-        cfg: dict[str, Any] = {"temperature": temperature}
+        cfg: dict[str, Any] = {"temperature": temperature, "safety_settings": safety_settings()}
         if system:
             cfg["system_instruction"] = system
         contents = prompt

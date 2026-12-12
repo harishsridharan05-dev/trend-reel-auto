@@ -151,3 +151,27 @@ def start_job(job) -> None:
     """Start a background job and tell the user where to watch it."""
     st.session_state.job = job.start()
     st.toast(f"Started: {job.label}. Progress shows at the top of the page.", icon="⏳")
+
+
+def demo_mode() -> bool:
+    return bool(st.session_state.get("demo_cache"))
+
+
+DEMO_HELP = "Off in Demo Cache Mode (it would call the APIs). Turn Demo Cache Mode off in the sidebar."
+
+
+def telegram_button(item_type: str, item_id: int, key: str) -> None:
+    """Send a reel (video) or brief (PDF) to the allowed Telegram chats with Approve/Reject buttons."""
+    from tools import telegram_approvals as tg
+
+    reason = tg.configured()
+    if st.button("📨 Send to Telegram", key=key, width="stretch", disabled=bool(reason),
+                 help=reason or "Sends it to the approvers in Telegram with Approve / Reject buttons."):
+        try:
+            with st.spinner("Sending to Telegram…"):
+                n = tg.send_item(item_type, item_id)
+        except Exception as exc:  # noqa: BLE001 - shown in plain English
+            st.error(f"Couldn't send to Telegram: {str(exc).splitlines()[0][:200] if str(exc) else type(exc).__name__}")
+        else:
+            st.success(f"Sent to {n} Telegram chat(s). Approvals made there show up here.")
+

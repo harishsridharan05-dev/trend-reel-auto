@@ -167,3 +167,56 @@ _SPEED_CLAIM = re.compile(r"\b(in|within|under)\s+(?!about\b)(10|ten)\s*(mins?|m
 def soften_speed_claims(text: str) -> str:
     """'delivered in 10 minutes' → 'delivered in about 10 minutes' (never a guaranteed time)."""
     return _SPEED_CLAIM.sub(lambda m: f"{m.group(1)} about 10 minutes", text or "")
+
+
+# ── Final brand-safety check (captions, scripts, voiceovers) ─────────
+
+# Products a grocery brand's reel must never appear to promote.
+_RESTRICTED: dict[str, list[str]] = {
+    "alcohol": ["alcohol", "alcoholic", "beer", "beers", "wine", "whisky", "whiskey", "vodka", "rum", "gin",
+                "tequila", "liquor", "booze", "daaru", "daru", "peg", "cocktail", "cocktails", "hangover"],
+    "tobacco": ["cigarette", "cigarettes", "smoking", "smoke break", "vape", "vaping", "gutka", "hookah", "tobacco"],
+    "gambling": ["betting", "casino", "satta", "jackpot", "gamble", "gambling"],
+}
+# Named competitors: the brand voice is "never rude", and the no-go list bans competitor bashing.
+COMPETITORS = ["blinkit", "instamart", "swiggy", "bigbasket", "bb now", "dunzo", "flipkart minutes",
+               "amazon fresh", "jiomart", "zomato"]
+_GUARANTEE = re.compile(r"\b(guaranteed|100%\s+guarantee|always\s+in\s+10|never\s+late)\b", re.IGNORECASE)
+
+
+def _find(words: Iterable[str], text: str) -> str | None:
+    low = f" {(text or '').lower()} "
+    for w in words:
+        if re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", low):
+            return w
+    return None
+
+
+def brand_safety_flags(texts: dict[str, str], no_go_topics: Iterable[str], allowed_offers: Iterable[str]) -> list[str]:
+    """Check every final caption / line that will be said or posted. Returns plain-English flags.
+
+    Covers: no-go topics, restricted products (alcohol, tobacco, gambling), named
+    competitors, offers that aren't in ``dummy_offers`` and guaranteed-time claims.
+    """
+    topics, offers = list(no_go_topics), list(allowed_offers)
+    flags: list[str] = []
+    for where, text in texts.items():
+        if not text:
+            continue
+        hit = match_no_go(text, topics)
+        if hit:
+            flags.append(f"{where}: touches '{hit[0]}' (keyword '{hit[1]}')")
+        for kind, words in _RESTRICTED.items():
+            w = _find(words, text)
+            if w:
+                flags.append(f"{where}: mentions {kind} ('{w}'); a grocery brand must not promote it")
+        c = _find(COMPETITORS, text)
+        if c:
+            flags.append(f"{where}: names a competitor ('{c}')")
+        _, invented = strip_invented_offers(text, offers)
+        for o in invented:
+            flags.append(f"{where}: offer not in the demo offers list (“{o[:60]}”)")
+        g = _GUARANTEE.search(text)
+        if g:
+            flags.append(f"{where}: guaranteed-delivery claim ('{g.group(0)}')")
+    return flags

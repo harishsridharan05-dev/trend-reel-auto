@@ -18,7 +18,7 @@ from core.brand import BrandBrain, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
 from tools.products import ensure_product_images, product_image, product_keys
-from tools.safety import match_no_go, sanitize_text, soften_speed_claims, strip_invented_offers, wrap_untrusted
+from tools.safety import brand_safety_flags, match_no_go, sanitize_text, soften_speed_claims, strip_invented_offers, wrap_untrusted
 
 log = get_logger(__name__)
 Emit = Callable[[str], None]
@@ -103,6 +103,15 @@ def next_version(concept_id: str) -> int:
     while (config.REELS_DIR / f"{concept_id}_v{n}.mp4").exists():
         n += 1
     return n
+
+
+def reel_safety_flags(sb: Storyboard, brand: BrandBrain) -> list[str]:
+    """Final brand-safety check on everything the reel says or shows as text."""
+    texts = {"hook": sb.hook_text, "end card": sb.end_card_cta}
+    for sc in sb.scenes:
+        texts[f"scene {sc.scene_no} voiceover"] = sc.voiceover_line
+        texts[f"scene {sc.scene_no} text"] = sc.on_screen_text
+    return brand_safety_flags(texts, brand.no_go_topics, brand.dummy_offers)
 
 
 def end_card_offer(concept: ContentConcept, brand: BrandBrain) -> str:
@@ -192,7 +201,8 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
         log.warning("AI Reel %s: %s", concept.concept_id, w)
     return ReelResult(concept_id=concept.concept_id, path=str(out), version=version, duration_s=round(total, 2),
                       storyboard=storyboard, visuals=[visuals[s.scene_no] for s in storyboard.scenes],
-                      voice_provider=voice.provider, warnings=warnings)
+                      voice_provider=voice.provider, warnings=warnings,
+                      safety_flags=reel_safety_flags(storyboard, brand))
 
 
 def _line_offsets(voice_durs: list[float], scene_durs: list[float]) -> list[float]:

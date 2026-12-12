@@ -35,7 +35,10 @@ huggingface_hub>=0.23
 streamlit>=1.40
 plotly>=5.20
 pandas>=2.0
-# python-telegram-bot apscheduler   # M9
+
+# Milestone 9: Telegram approvals, optional daily scan
+python-telegram-bot>=21.0
+apscheduler>=3.10,<4
 
 # Dev
 pytest>=8

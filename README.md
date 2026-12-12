@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 8 (Streamlit UI)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 9 (Telegram approvals, safety layer, Demo Cache Mode)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -36,6 +36,31 @@ python -m scripts.ai_reel        # one AI reel MP4 + self-review (outputs/reels/
 - **Demo Cache Mode** (sidebar): *Scan* replays the last successful run's feed and shows its results, with no API calls. Use it when presenting.
 - Approving asks for a posting date; the item then appears in the calendar. Nothing is ever posted by the app.
 - Long jobs (scan, rendering) run in the background; their feed updates live at the top of the screen that started them.
+
+### Telegram approvals
+
+1. In Telegram, message **@BotFather** → `/newbot` → copy the token into `.env` as `TELEGRAM_BOT_TOKEN`.
+2. Run `python -m bot.telegram_bot` and send your bot any message. The bot doesn't reply, but the terminal prints your chat id. Put it in `.env` as `TELEGRAM_ALLOWED_CHAT_IDS` (comma-separate several) and restart the bot.
+3. In the bot: `/pending` lists items waiting for approval with ✅ Approve / ✖️ Reject buttons; `/calendar` shows this week. In the UI, **📨 Send to Telegram** sends a reel (video) or brief (PDF) with the same buttons. After each scan the approvers get a summary.
+
+Approving in Telegram schedules the item for the next day in the Content Calendar. Chats that aren't on the allow-list get no reply and can't press buttons. Nothing is ever posted.
+
+### Safety layer
+
+- **Prompt injection:** scraped text is cleaned (links, HTML, "ignore previous instructions"…) and wrapped in `<untrusted_data>`; agents only pass structured JSON to each other.
+- **Brand safety on every caption, script and voiceover:** no-go topics, alcohol/tobacco/gambling, named competitors, offers that aren't in `dummy_offers`, guaranteed-time claims. Problems show as "Check before posting" in the UI, PDF and Telegram. Gemini's own safety filters are on for every call.
+- **Self-review** also fails a reel if alcohol, tobacco, weapons or gambling is visible, or another company's logo.
+- **IP:** the Judge rejects concepts that depend on someone else's characters, songs or logos.
+- **AI label:** every AI reel has `ai_generated = true` and an "AI label required when posting" badge.
+- **Model weights** only from the official Hugging Face repos listed in `tools/hf_guard.py`.
+
+### Demo Cache Mode
+
+Turn it on in the UI sidebar, or set `DEMO_CACHE=1`, or run `python graph.py --replay`. It replays the last successful run (its feed and its results) with no API calls, so a demo still works when the free quota has run out. Buttons that would call the APIs are disabled while it's on.
+
+### Daily scan (optional)
+
+`python -m scripts.daily_scan --at 09:00` runs the full scan every day (APScheduler) and sends the Telegram summary.
 
 ### The full pipeline (`graph.py`)
 
@@ -102,6 +127,9 @@ If every source is down, trends come from the model's general knowledge and are 
 | `tools/captions.py`, `tools/music.py`, `tools/cutout.py` | Word-timed captions, mood-picked ducked music, product background removal |
 | `tools/review.py` | ⑤ Gemini video self-review and the pass rule |
 | `app.py`, `ui/` | Streamlit UI: `ui/data.py` (DB reads/updates), `ui/actions.py` (button jobs), `ui/jobs.py` (background threads), `ui/screens/` (one file per screen) |
+| `bot/telegram_bot.py`, `tools/telegram_approvals.py` | Telegram approval bot (allow-listed chats only) and sending from the UI |
+| `tools/hf_guard.py` | Official Hugging Face repos allow-list |
+| `scripts/daily_scan.py` | Optional daily schedule |
 | `graph.py` | ⑦ LangGraph state graph, conditional routing, CLI (`--scan`) |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |

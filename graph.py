@@ -289,9 +289,24 @@ def approval_queue(state: State, config: RunnableConfig) -> dict:
     n_wait = s["ai_reels_ready"] + s["team_scripts"]
     out(f"📥 Approval queue: {n_wait} item(s) waiting for a human ({s['ai_reels_ready']} AI reel, "
         f"{s['team_scripts']} team brief). Nothing is posted automatically.")
+    if state["options"].get("notify", True):
+        _notify_telegram(s, out)
     status = "failed" if state.get("failed") else "success"
     db.finish_run(state["run_id"], status, s, list(state.get("log", [])) + out.lines)
     return {"log": out.lines}
+
+
+def _notify_telegram(summary: dict, out: Emit) -> None:
+    """Tell the allowed Telegram chats that items are waiting (only if Telegram is set up)."""
+    from tools import telegram_approvals as tg
+
+    if tg.configured():
+        return
+    try:
+        tg.send_text(tg.run_summary_text(summary))
+        out("📨 Telegram: sent the summary to the approvers (/pending shows the items)")
+    except Exception as exc:  # noqa: BLE001 - a notification must never fail the run
+        out(f"   ⚠️ Telegram summary not sent: {_plain(exc)}")
 
 
 # ── Conditional edges ──────────────────────────────────────
@@ -362,7 +377,8 @@ def summarize(state: State) -> dict:
 
 def run_pipeline(emit: Emit | None = None, events: "queue.Queue[str] | None" = None,
                  client: GeminiClient | None = None, brand: BrandBrain | None = None,
-                 use_grounding: bool = True, review: bool = True, max_reels: int | None = None) -> State:
+                 use_grounding: bool = True, review: bool = True, max_reels: int | None = None,
+                 notify: bool = True) -> State:
     """Run the whole graph once and return the final state. ``events`` receives every progress line (for the UI)."""
     settings.ensure_dirs()
     db.init_db()
@@ -374,7 +390,7 @@ def run_pipeline(emit: Emit | None = None, events: "queue.Queue[str] | None" = N
 
     run_id = db.start_run()
     state: State = {"run_id": run_id, "brand": brand or load_brand(), "log": [], "errors": [],
-                    "options": {"use_grounding": use_grounding, "review": review,
+                    "options": {"use_grounding": use_grounding, "review": review, "notify": notify,
                                 "max_reels": settings.MAX_AI_REELS_PER_RUN if max_reels is None else max_reels}}
     cfg = {"configurable": {"client": client or GeminiClient(), "emit": _emit}, "recursion_limit": 100}
     try:
@@ -426,10 +442,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-review", action="store_true", help="skip the Gemini video self-review")
     p.add_argument("--no-grounding", action="store_true", help="don't try Google Search grounding")
     p.add_argument("--diagram", action="store_true", help="print the graph as Mermaid and exit")
+    p.add_argument("--replay", action="store_true",
+                   help="Demo Cache Mode: replay the last successful run from the database (no API calls)")
     args = p.parse_args(argv)
     if args.diagram:
         print(build_graph().get_graph().draw_mermaid())
         return 0
+    if args.replay or (args.scan and settings.DEMO_CACHE):
+        return replay_cli()
     if not args.scan:
         p.print_help()
         return 0
@@ -441,6 +461,34 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print_summary(state, time.perf_counter() - t0)
     return 1 if state.get("failed") else 0
+
+
+def replay_cli(delay: float = 0.04) -> int:
+    """Print the last successful run's feed and results again. Works with no quota left."""
+    from ui import data
+
+    settings.ensure_dirs()
+    db.init_db()
+    rid = data.latest_successful_run()
+    run = data.load_run(rid) if rid else None
+    if not run:
+        print("❌ There is no saved run to replay yet. Run `python graph.py --scan` once with DEMO_CACHE off.")
+        return 1
+    print(f"🎞️ Demo Cache Mode: replaying run {rid} from {run.started_at[:16].replace('T', ' ')} (no API calls)\n")
+    for line in run.log:
+        print(line)
+        time.sleep(delay)
+    s = run.summary
+    print("\n" + "═" * 78)
+    print(f"TrendReel run {rid} (replay)")
+    print(f"  {s.get('trends', 0)} trends → {s.get('concepts', 0)} concepts → 🤖 {s.get('routed_ai', 0)} AI · "
+          f"🎬 {s.get('routed_team', 0)} team")
+    for cid, path in (s.get("reels") or {}).items():
+        print(f"  🤖 {cid}  {path}")
+    for cid, path in (s.get("pdfs") or {}).items():
+        print(f"  🎬 {cid}  {path}")
+    print("\nOpen the UI (streamlit run app.py) to review and approve. Nothing has been posted.")
+    return 0
 
 
 if __name__ == "__main__":

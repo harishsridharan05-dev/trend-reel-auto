@@ -257,6 +257,7 @@ class ReelResult(BaseModel):
     voice_provider: str
     ai_generated: bool = True
     warnings: list[str] = Field(default_factory=list)
+    safety_flags: list[str] = Field(default_factory=list)   # final brand-safety check on spoken/shown text
 
 
 # ── ⑤ Self-Review ──────────────────────────────────────────
@@ -279,6 +280,8 @@ class ReviewReport(BaseModel):
     brand_tone_match: bool
     third_party_branding_visible: bool = Field(description="True if any other company's logo, label or readable "
                                                            "brand text is visible in any frame")
+    restricted_content_visible: bool = Field(default=False, description="True if alcohol, cigarettes/vapes, "
+                                             "weapons or gambling are visible in any frame")
     visual_quality: int = Field(description="0-10")
     issues: list[ReviewIssue]
     pass_: bool = Field(alias="pass", description="Your overall verdict")

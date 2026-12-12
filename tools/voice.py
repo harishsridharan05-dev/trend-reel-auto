@@ -46,7 +46,9 @@ class VoiceTrack:
 def _kokoro_pipeline():
     from kokoro import KPipeline  # needs Python < 3.13
 
-    return KPipeline(lang_code=config.KOKORO_LANG, repo_id=KOKORO_REPO)
+    from tools.hf_guard import check_repo
+
+    return KPipeline(lang_code=config.KOKORO_LANG, repo_id=check_repo(KOKORO_REPO))
 
 
 def kokoro_tts(text: str) -> np.ndarray:

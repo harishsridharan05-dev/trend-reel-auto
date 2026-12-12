@@ -36,7 +36,9 @@ def _session():
     import onnxruntime as ort
     from huggingface_hub import hf_hub_download
 
-    path = hf_hub_download(MODEL_REPO, MODEL_FILE)
+    from tools.hf_guard import check_repo
+
+    path = hf_hub_download(check_repo(MODEL_REPO), MODEL_FILE)
     return ort.InferenceSession(path, providers=["CPUExecutionProvider"])
 
 

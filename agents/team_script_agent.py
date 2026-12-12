@@ -17,7 +17,7 @@ from agents.schemas import (CallSheet, CallSheetBatch, CastMember, ContentConcep
 from core.brand import BrandBrain, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
-from tools.safety import match_no_go, sanitize_text, strip_invented_offers, wrap_untrusted
+from tools.safety import brand_safety_flags, match_no_go, sanitize_text, strip_invented_offers, wrap_untrusted
 
 log = get_logger(__name__)
 Emit = Callable[[str], None]
@@ -131,15 +131,11 @@ def assemble(job: TeamJob, sheet: CallSheet, copy: SocialCopy | None, brand: Bra
 
 
 def safety_flags(script: TeamScript, brand: BrandBrain) -> list[str]:
-    """Brand-safety keyword check over everything that will be said or posted."""
+    """Final brand-safety check over everything that will be said or posted (``tools.safety``)."""
     texts = {"caption": script.caption, "cta": script.cta, "hook": script.hook.on_screen_text,
              **{f"shot {i}": s.dialogue_or_text for i, s in enumerate(script.shot_list, start=1)}}
-    flags = []
-    for where, text in texts.items():
-        hit = match_no_go(text, brand.no_go_topics)
-        if hit:
-            flags.append(f"{where}: touches '{hit[0]}' (keyword '{hit[1]}')")
-    return flags
+    texts["hashtags"] = " ".join(t.lstrip("#") for t in script.hashtags)
+    return brand_safety_flags(texts, brand.no_go_topics, brand.dummy_offers)
 
 
 # ── main entry point ───────────────────────────────────────

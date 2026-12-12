@@ -8,7 +8,7 @@ import pandas as pd
 import streamlit as st
 
 from ui import data
-from ui.components import chip, esc, live_feed, status_chip
+from ui.components import telegram_button, chip, esc, live_feed, status_chip
 
 
 def approval_box(item_type: str, item_id: int, status: str, key: str) -> None:
@@ -91,8 +91,8 @@ def render(run: data.RunData | None) -> None:
                            file_name=Path(row.pdf_path).name, mime="application/pdf", width="stretch")
     else:
         c1.button("📄 PDF not available", disabled=True, width="stretch")
-    c2.button("📨 Send to Telegram", disabled=True, width="stretch",
-              help="Telegram approvals arrive in Milestone 9.")
+    with c2:
+        telegram_button("team_script", row.id, f"tg_ts{row.id}")
 
     st.divider()
     st.markdown("**Approval**")

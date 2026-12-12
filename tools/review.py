@@ -14,7 +14,7 @@ from pathlib import Path
 from agents.schemas import ReviewReport, Storyboard
 from core import db
 from core.brand import load_prompt
-from core.gemini_client import CacheMiss, GeminiClient
+from core.gemini_client import safety_settings, CacheMiss, GeminiClient
 from core.logging_setup import get_logger
 from core.retry import with_retry
 from tools.safety import sanitize_text, wrap_untrusted
@@ -46,6 +46,8 @@ def decide(report: ReviewReport) -> tuple[bool, list[str]]:
         reasons.append(f"visual quality {report.visual_quality}/10 (need {MIN_QUALITY})")
     if report.third_party_branding_visible:
         reasons.append("another company's branding is visible")
+    if report.restricted_content_visible:
+        reasons.append("alcohol, tobacco, weapons or gambling is visible")
     for flag, label in (("hook_lands_in_2s", "hook"), ("captions_readable", "captions"),
                         ("product_visible", "product")):
         if not getattr(report, flag):
@@ -76,7 +78,8 @@ def review_reel(path: str | Path, storyboard: Storyboard, client: GeminiClient |
     path = Path(path)
     model = model or config.MODEL_REASONING
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:24]
-    key = db.cache_key("review", {"video": digest, "model": model})
+    # the prompt is part of the key: changing the review rules re-reviews instead of reusing old verdicts
+    key = db.cache_key("review", {"video": digest, "model": model, "rules": load_prompt("self_review")})
     cached = db.cache_get(key, same_day_only=not client.demo_cache)
     if cached is not None:
         return ReviewReport.model_validate(cached)
@@ -87,7 +90,8 @@ def review_reel(path: str | Path, storyboard: Storyboard, client: GeminiClient |
     try:
         prompt = f"{storyboard_block(storyboard)}\n\nReview the attached reel."
         cfg = types.GenerateContentConfig(system_instruction=load_prompt("self_review"), temperature=0.2,
-                                          response_mime_type="application/json", response_schema=ReviewReport)
+                                          response_mime_type="application/json", response_schema=ReviewReport,
+                                          safety_settings=safety_settings())
         resp = with_retry(lambda: client.sdk.models.generate_content(model=model, contents=[uploaded, prompt],
                                                                     config=cfg), what="Gemini self-review")
         report = resp.parsed if isinstance(resp.parsed, ReviewReport) else ReviewReport.model_validate_json(resp.text)

@@ -50,6 +50,7 @@ def _sb(cid):
 def pipeline(monkeypatch, tmp_path):
     """Stub every agent; scores: c01=9 (AI), c02=8 (AI), c03=7 (AI, over the cap), c04=3 (team), c05 IP-rejected."""
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "t.db")
+    monkeypatch.setattr(config, "TELEGRAM_BOT_TOKEN", None)       # tests never message a real chat
     trends = [_trend(i) for i in range(1, 6)]
     concepts = [_concept(i) for i in range(1, 6)]
     verdicts = [_verdict("c01", 9), _verdict("c02", 8), _verdict("c03", 7), _verdict("c04", 3),

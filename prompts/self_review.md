@@ -9,6 +9,7 @@ Check:
 - `pacing_ok`: no scene drags or flashes by; visuals match what is being said.
 - `brand_tone_match`: playful, witty, never rude; nothing mocking customers or delivery partners.
 - `third_party_branding_visible`: any other company's logo, label or readable brand name visible in a frame (e.g. soda bottle labels). The brand's own name in plain text and the small "Concept demo · Not affiliated" watermark are fine.
+- `restricted_content_visible`: alcohol (wine glasses, beer bottles, cocktails), cigarettes or vapes, weapons, or gambling visible in any frame. A grocery brand must never appear to promote these; use `replace_visual` for that scene.
 - `visual_quality` 0-10: sharpness, relevance, no AI artefacts (warped hands, garbled text).
 
 For every real problem add an issue with the scene number (0 = hook, 99 = end card) and an `action` the pipeline can apply automatically:

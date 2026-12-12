@@ -5,7 +5,7 @@ import streamlit as st
 
 from agents.feasibility_judge import AI_MIN_AVERAGE, AI_MIN_SCORE
 from ui import actions, data
-from ui.components import start_job, chip, esc, live_feed, radar, route_chip, status_chip
+from ui.components import DEMO_HELP, demo_mode, start_job, chip, esc, live_feed, radar, route_chip, status_chip
 from ui.jobs import Job
 
 
@@ -18,6 +18,7 @@ def render(run: data.RunData | None) -> None:
                f"and every score is ≥ {AI_MIN_SCORE}. Otherwise 🎬 the team shoots it.")
     job = st.session_state.get("job")
     busy = bool(job and job.running)
+    demo = demo_mode()
     if job and job.running:
         live_feed(job)
 
@@ -69,12 +70,14 @@ def render(run: data.RunData | None) -> None:
             has_reel = c.concept_id in run.reels
             has_script = c.concept_id in run.scripts
             if v.route == "ai" and b2.button("🎞️ Render AI reel" if not has_reel else "🎞️ Render a new reel",
-                                             key=f"mk_{c.concept_id}", disabled=busy, width="stretch"):
+                                             key=f"mk_{c.concept_id}", disabled=busy or demo, width="stretch",
+                                             help=DEMO_HELP if demo else None):
                 start_job(Job(f"🎞️ Producing '{c.title}'",
                                            lambda emit, cid=c.concept_id: actions.produce_ai_reel(emit, run.run_id, cid)))
                 st.rerun()
             if v.route == "human" and b2.button("📝 Write team brief" if not has_script else "📝 Rewrite team brief",
-                                                key=f"tb_{c.concept_id}", disabled=busy, width="stretch"):
+                                                key=f"tb_{c.concept_id}", disabled=busy or demo, width="stretch",
+                                                help=DEMO_HELP if demo else None):
                 start_job(Job(f"📝 Writing the brief for '{c.title}'",
                                            lambda emit, cid=c.concept_id: actions.team_brief(emit, run.run_id, cid)))
                 st.rerun()

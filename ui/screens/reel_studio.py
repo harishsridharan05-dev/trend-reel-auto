@@ -7,7 +7,7 @@ import streamlit as st
 
 from tools.review import decide
 from ui import actions, data
-from ui.components import start_job, ai_label_chip, chip, esc, live_feed, status_chip, thumbnail
+from ui.components import DEMO_HELP, demo_mode, telegram_button, start_job, ai_label_chip, chip, esc, live_feed, status_chip, thumbnail
 from ui.jobs import Job
 from ui.screens.team_briefs import approval_box
 
@@ -83,7 +83,8 @@ def render(run: data.RunData | None) -> None:
         st.write("")
         st.info("This concept hasn't been rendered yet (it was deferred to keep the scan under ~10 minutes, "
                 "or routed to AI by hand).")
-        if st.button("🎞️ Render this reel now (about 2–5 min)", type="primary", disabled=busy):
+        if st.button("🎞️ Render this reel now (about 2–5 min)", type="primary", disabled=busy or demo_mode(),
+                     help=DEMO_HELP if demo_mode() else None):
             start_job(Job(f"🎞️ Producing '{concept.title}'",
                                        lambda emit: actions.produce_ai_reel(emit, run.run_id, cid)))
             st.rerun()
@@ -112,10 +113,13 @@ def render(run: data.RunData | None) -> None:
                     f"music mood: {esc(res.storyboard.music_mood)}</span>", unsafe_allow_html=True)
         for w in res.warnings:
             st.caption(f"⚠️ {w}")
+        telegram_button("ai_reel", row.id, f"tg_ar{row.id}")
     with right:
         st.subheader(concept.title)
         st.markdown(f"**Hook (first 2s):** “{esc(res.storyboard.hook_text)}”  \n"
                     f"**End card CTA:** {esc(res.storyboard.end_card_cta)}")
+        for f in res.safety_flags:
+            st.error(f"⚠️ Check before posting: {f}")
         st.markdown("**🔍 Self-review report**")
         _review(row)
         st.markdown("**Approval**")
@@ -144,7 +148,7 @@ def render(run: data.RunData | None) -> None:
                 st.caption(f"Stock keywords: {s.stock_keywords}")
                 kw = st.text_input("New search words (optional)", key=f"kw_{row.id}_{s.scene_no}",
                                    placeholder=s.stock_keywords)
-                if st.button("🔁 Regenerate scene", key=f"rg_{row.id}_{s.scene_no}", disabled=busy,
+                if st.button("🔁 Regenerate scene", key=f"rg_{row.id}_{s.scene_no}", disabled=busy or demo_mode(),
                              width="stretch"):
                     start_job(Job(
                         f"🔁 Regenerating scene {s.scene_no}",

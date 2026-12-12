@@ -18,7 +18,7 @@ import config
 from core.logging_setup import get_logger
 
 log = get_logger(__name__)
-WHISPER_MODEL = "small"         # downloaded once from the official Systran/faster-whisper-small repo
+WHISPER_MODEL = "Systran/faster-whisper-small"   # official repo, downloaded once
 
 
 @dataclass
@@ -54,7 +54,9 @@ def proportional_words(lines: list[str], line_durations: list[float], gap_s: flo
 def _whisper():
     from faster_whisper import WhisperModel
 
-    return WhisperModel(WHISPER_MODEL, device="cpu", compute_type="int8")
+    from tools.hf_guard import check_repo
+
+    return WhisperModel(check_repo(WHISPER_MODEL), device="cpu", compute_type="int8")
 
 
 def _load_16k(audio_path: str):

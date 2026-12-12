@@ -57,6 +57,10 @@ def render(run: data.RunData | None, demo: bool) -> None:
         st.info("No scan yet. Press **Scan Trends Now** to find today's trends.")
         return
 
+    if run.status == "failed":
+        errs = "; ".join(run.summary.get("errors", [])[:2]) or "a step could not finish"
+        st.warning(f"This run stopped early: {errs}. If the free Gemini quota ran out, turn on "
+                   "**Demo Cache Mode** in the sidebar to present the last good run, and scan again tomorrow.")
     s = run.summary
     cols = st.columns(5)
     for col, (label, val) in zip(cols, [("trends found", len(run.trends)), ("concepts", len(run.concepts)),
