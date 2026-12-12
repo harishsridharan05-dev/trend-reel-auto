@@ -10,12 +10,15 @@ pytrends>=4.9.2
 praw>=7.7
 apify-client>=1.7
 
+# Milestone 4 (call-sheet PDFs; fontTools comes with it)
+fpdf2>=2.8
+
 # Added in later milestones (left commented until needed so setup stays fast)
 # langgraph            # M7 orchestration
 # moviepy>=2.0 pillow numpy   # M5 assembly
 # kokoro soundfile edge-tts   # M5 voice
 # faster-whisper rembg        # M6 captions / compositing
-# fpdf2                # M4 PDFs
+
 # streamlit plotly     # M8 UI
 # python-telegram-bot apscheduler   # M9
 

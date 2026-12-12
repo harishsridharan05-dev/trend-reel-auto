@@ -24,6 +24,14 @@ def _bar(n: int) -> str:
     return "█" * n + "·" * (10 - n)
 
 
+def plan(client: GeminiClient, emit=print, use_grounding: bool = True):
+    """Run Trend Scout → Content Writer → Feasibility Judge (all cached for the day)."""
+    scout = scout_trends(client=client, emit=emit, use_grounding=use_grounding)
+    writer = write_concepts(scout.trends, client=client, emit=emit)
+    judge = judge_concepts(writer.concepts, client=client, emit=emit)
+    return scout, writer, judge
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--no-grounding", action="store_true")
@@ -32,9 +40,7 @@ def main(argv: list[str] | None = None) -> int:
     client = GeminiClient()
 
     try:
-        scout = scout_trends(client=client, emit=print, use_grounding=not args.no_grounding)
-        writer = write_concepts(scout.trends, client=client, emit=print)
-        judge = judge_concepts(writer.concepts, client=client, emit=print)
+        scout, writer, judge = plan(client, use_grounding=not args.no_grounding)
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
         print(f"\n❌ Could not finish: {str(exc)[:300]}")
         return 1

@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 3 (Content Writer + Feasibility Judge + routing)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 4 (Team Script Writer + PDF call sheets)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -16,6 +16,7 @@ python -m scripts.hello_gemini
 python -m pytest -q
 python -m agents.trend_scout     # today's trends
 python -m scripts.concepts       # trends → concepts → judge scores → AI / team route
+python -m scripts.team_briefs    # call sheets + PDFs for team-routed concepts (outputs/scripts/)
 ```
 
 ### Trend sources
@@ -47,6 +48,8 @@ If every source is down, trends come from the model's general knowledge and are 
 | `agents/trend_scout.py` | ① Trend Scout: sources → Gemini → safety filter |
 | `agents/content_writer.py` | ② Concepts with a natural product tie-in (or NO_FIT); offers checked against `dummy_offers` |
 | `agents/feasibility_judge.py` | ③ Scores 5 criteria; route decided in Python: AI only if average ≥ 7 and every score ≥ 4; IP-dependent concepts rejected |
+| `agents/team_script_agent.py` | ④A Call sheets: hook, shot list, cast from the roster, props, royalty-free audio, caption/hashtags (Flash-Lite), don'ts, AI alternative |
+| `tools/pdf.py` | Branded call-sheet PDF (bundled Poppins font, OFL) |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |
 | `tools/safety.py` | Injection guard (`<untrusted_data>`), no-go keyword filter |

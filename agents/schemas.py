@@ -134,3 +134,81 @@ class Verdict(BaseModel):
     ip_note: str = ""
     rejected: bool = False          # true → not produced at all (IP risk)
     overridden: bool = False
+
+
+# ── ④A Team Script Writer ──────────────────────────────────
+
+class Hook(BaseModel):
+    first_2s: str = Field(description="What the viewer sees and hears in the first 2 seconds")
+    on_screen_text: str = Field(description="Bold text overlay for the hook (max ~8 words)")
+
+
+class Shot(BaseModel):
+    timestamp: str = Field(description="e.g. '0:00-0:02'")
+    shot: str = Field(description="Framing / camera, e.g. 'close-up, handheld', 'wide, tripod'")
+    who: str = Field(description="Team member name(s) from the roster, or 'none' for product/insert shots")
+    action: str = Field(description="What happens on camera")
+    dialogue_or_text: str = Field(description="Spoken line, or on-screen text in [brackets]; '-' if none")
+
+
+class CastMember(BaseModel):
+    name: str = Field(description="Exactly a name from the team roster")
+    role: str = Field(description="Their part in the reel")
+    why: str = Field(description="Why their vibe suits the part")
+
+
+class CallSheet(BaseModel):
+    """What the LLM writes for one team shoot (copy fields are added by a cheaper second call)."""
+
+    concept_id: str
+    duration_s: int = Field(description="Target reel length in seconds, 15-30")
+    hook: Hook
+    shot_list: list[Shot] = Field(description="5-9 shots covering the whole reel in order")
+    cast: list[CastMember]
+    location_in_office: str = Field(description="Where in a typical office to shoot (pantry, desk area, entrance…)")
+    props: list[str]
+    dont_do: list[str] = Field(description="3-5 cringe or brand risks to avoid while shooting and editing")
+
+
+class CallSheetBatch(BaseModel):
+    call_sheets: list[CallSheet]
+
+
+class SocialCopy(BaseModel):
+    concept_id: str
+    caption: str = Field(description="Instagram caption, 1-3 short lines, brand voice")
+    hashtags: list[str] = Field(description="6-10 hashtags without spaces")
+    cta: str = Field(description="Short call to action")
+    best_post_time: str = Field(description="Day/time window in IST with a one-phrase reason")
+    audio_suggestion: str = Field(description="Mood/genre of royalty-free audio to pick from Instagram's in-app "
+                                              "Business audio library")
+
+
+class SocialCopyBatch(BaseModel):
+    items: list[SocialCopy]
+
+
+class TeamScript(BaseModel):
+    """The final shoot-ready brief for the office team."""
+
+    concept_id: str
+    trend_id: str
+    title: str
+    one_line_pitch: str
+    duration_s: int
+    hook: Hook
+    shot_list: list[Shot]
+    cast: list[CastMember]
+    location_in_office: str
+    props: list[str]
+    audio_suggestion: str
+    caption: str
+    hashtags: list[str]
+    cta: str
+    offer: str = ""
+    best_post_time: str
+    dont_do: list[str]
+    ai_alternative: str = ""         # from the Judge's adaptation tip
+    fallback_reason: str = ""        # set when an AI reel failed review and fell back here
+    safety_flags: list[str] = Field(default_factory=list)
+    ai_generated: bool = False

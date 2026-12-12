@@ -123,7 +123,7 @@ _OFFER_PATTERN = re.compile(
     r"|free\s+delivery|cashback|promo\s*code|coupon|discount\s+code|use\s+code|buy\s+\d+\s+get\s+\d+|bogo",
     re.IGNORECASE,
 )
-_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?\]])\s+|\n+")  # also after [on-screen text]
 
 
 def _offer_core(offer: str) -> str:

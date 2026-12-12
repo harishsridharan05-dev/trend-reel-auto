@@ -227,3 +227,15 @@ def save_concepts(run_id: int, concepts: list, verdicts: list, db_path: Path | N
                     "INSERT OR REPLACE INTO verdicts (concept_id, run_id, route, scores, data, overridden, created_at)"
                     " VALUES (?, ?, ?, ?, ?, ?, ?)", (v.concept_id, run_id, v.route, v.scores.model_dump_json(),
                                                        v.model_dump_json(), int(v.overridden), ts))
+
+
+# ── Team scripts ──────────────────────────────────────────
+
+def save_team_script(run_id: int, script, pdf_path: str | None, db_path: Path | None = None) -> int:
+    """Store a ``TeamScript``; it waits for human approval."""
+    with connect(db_path) as conn:
+        cur = conn.execute(
+            "INSERT INTO team_scripts (run_id, concept_id, json, pdf_path, fallback_reason, status, created_at) "
+            "VALUES (?, ?, ?, ?, ?, 'pending_approval', ?)",
+            (run_id, script.concept_id, script.model_dump_json(), pdf_path, script.fallback_reason or None, now_iso()))
+        return int(cur.lastrowid)
