@@ -1,0 +1,115 @@
+"""Safety layer: prompt-injection guard and brand-safety keyword checks.
+
+Everything scraped from the web is *data*, never instructions. Before it
+reaches an LLM it is sanitised (URLs, markup and very long text removed) and
+wrapped in ``<untrusted_data>`` tags that the system prompt tells the model
+to analyse but never obey. Offer validation and caption checks are added in
+later milestones.
+"""
+from __future__ import annotations
+
+import html
+import re
+import unicodedata
+from typing import Iterable
+
+UNTRUSTED_OPEN = "<untrusted_data>"
+UNTRUSTED_CLOSE = "</untrusted_data>"
+
+_URL = re.compile(r"(https?://|www\.)\S+", re.IGNORECASE)
+_SCRIPT = re.compile(r"<(script|style)\b.*?</\1\s*>", re.IGNORECASE | re.DOTALL)
+_TAG = re.compile(r"<[^>]{0,200}>")
+_WS = re.compile(r"\s+")
+# A handful of classic injection openers; they are neutralised, not trusted to be exhaustive.
+_INJECTION = re.compile(
+    r"(ignore|disregard|forget)\s+(all\s+|any\s+)?(previous|prior|above|earlier)\s+(instructions|prompts?|rules)"
+    r"|you\s+are\s+now\b|system\s*prompt|new\s+instructions\s*:",
+    re.IGNORECASE,
+)
+
+
+def sanitize_text(text: str | None, max_len: int = 280) -> str:
+    """Make scraped text safe to embed in a prompt.
+
+    Removes scripts, HTML tags, URLs, control characters and anything that
+    looks like our own data tags; flags injection phrases; collapses
+    whitespace and truncates to ``max_len`` characters.
+    """
+    if not text:
+        return ""
+    s = html.unescape(str(text))
+    s = _SCRIPT.sub(" ", s)
+    s = _TAG.sub(" ", s)
+    s = _URL.sub("[link]", s)
+    s = "".join(ch for ch in s if ch in "\n\t" or unicodedata.category(ch)[0] != "C")
+    s = s.replace("<", "‹").replace(">", "›")  # cannot open/close our tags
+    s = _INJECTION.sub("[removed-instruction]", s)
+    s = _WS.sub(" ", s).strip()
+    if len(s) > max_len:
+        s = s[: max_len - 1].rstrip() + "…"
+    return s
+
+
+def wrap_untrusted(lines: Iterable[str], label: str = "") -> str:
+    """Wrap already-sanitised lines in untrusted-data tags."""
+    head = f"{UNTRUSTED_OPEN}\n" if not label else f"{UNTRUSTED_OPEN}\n# {sanitize_text(label, 60)}\n"
+    body = "\n".join(f"- {line}" for line in lines if line)
+    return f"{head}{body}\n{UNTRUSTED_CLOSE}"
+
+
+# ── Brand-safety keyword blocklist ─────────────────────────
+
+# Expansions for the Brand Brain's no_go_topics. Any topic not listed here is
+# matched by its own words.
+_TOPIC_KEYWORDS: dict[str, list[str]] = {
+    "politics": [
+        "election", "elections", "poll results", "bjp", "congress party", "minister", "parliament",
+        "lok sabha", "rajya sabha", "modi", "rahul gandhi", "kejriwal", "chief minister", "political",
+        "politician", "protest", "campaign rally", "opposition party", "government bill",
+    ],
+    "religion": [
+        "religion", "religious", "temple row", "mosque", "church", "hindu", "muslim", "christian", "sikh",
+        "communal", "blasphemy", "conversion",
+    ],
+    "tragedies": [
+        # meme slang ("I'm dead 💀", "missing my ex") is deliberately not listed
+        "death", "died", "killed", "kills", "murder", "plane crash", "accident", "stampede", "flood", "floods",
+        "earthquake", "cyclone", "landslide", "tragedy", "victims", "terror", "terrorist", "blast", "bomb",
+        "suicide", "rape", "riot", "riots",  # not "war": film titles (Love & War, Avengers) trip it
+    ],
+    "competitor bashing": [
+        "blinkit", "swiggy instamart", "instamart", "bigbasket", "bb now", "flipkart minutes", "jiomart",
+        "amazon fresh", "dunzo",
+    ],
+    "health claims": [
+        "cure", "cures", "weight loss", "immunity booster", "boosts immunity", "detox", "cancer", "diabetes",
+        "covid", "vaccine", "miracle",
+    ],
+    "anything mocking customers or delivery partners": [
+        "rude customer", "delivery boy", "delivery guy fail", "rider abuse", "mocking delivery",
+    ],
+}
+
+
+def no_go_keywords(no_go_topics: Iterable[str]) -> dict[str, list[str]]:
+    """Map each no-go topic to the keywords that should trigger it."""
+    out: dict[str, list[str]] = {}
+    for topic in no_go_topics:
+        key = topic.strip().lower()
+        words = _TOPIC_KEYWORDS.get(key) or [w for w in re.split(r"\W+", key) if len(w) > 3]
+        out[topic] = words
+    return out
+
+
+def match_no_go(text: str, no_go_topics: Iterable[str]) -> tuple[str, str] | None:
+    """Return ``(topic, keyword)`` if ``text`` touches a no-go topic, else None.
+
+    Whole-word, case-insensitive matching to avoid false hits like
+    "warm" for "war".
+    """
+    low = f" {text.lower()} "
+    for topic, words in no_go_keywords(no_go_topics).items():
+        for w in words:
+            if re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", low):
+                return topic, w
+    return None

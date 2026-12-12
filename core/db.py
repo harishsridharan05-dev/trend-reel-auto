@@ -181,3 +181,20 @@ def last_successful_run_id(db_path: Path | None = None) -> int | None:
     with connect(db_path) as conn:
         row = conn.execute("SELECT id FROM runs WHERE status = 'success' ORDER BY id DESC LIMIT 1").fetchone()
     return int(row["id"]) if row else None
+
+
+# ── Trends ────────────────────────────────────────────────
+
+def save_trends(run_id: int, trends: list, rejected: list, db_path: Path | None = None) -> None:
+    """Store kept trends and rejected ones (with their reason) for a run.
+
+    ``trends`` are ``Trend`` models; ``rejected`` are ``RejectedTrend`` models.
+    """
+    ts = now_iso()
+    rows = [(t.id, run_id, t.name, t.model_dump_json(), 0, None, ts) for t in trends]
+    rows += [(f"x{i:02d}", run_id, r.trend.name, r.trend.model_dump_json(), 1, r.reason, ts)
+             for i, r in enumerate(rejected, start=1)]
+    with connect(db_path) as conn:
+        conn.executemany(
+            "INSERT OR REPLACE INTO trends (id, run_id, name, data, rejected, reject_reason, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)", rows)

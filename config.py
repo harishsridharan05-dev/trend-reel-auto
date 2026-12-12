@@ -35,7 +35,8 @@ DB_PATH = Path(os.getenv("DB_PATH", ROOT / "db" / "content.db"))
 
 # ── Keys (None when missing → source is skipped) ──────────
 def _key(name: str) -> str | None:
-    value = os.getenv(name, "").strip()
+    """Read a secret; a lower-case variable name (e.g. ``youtube_api_key``) also works."""
+    value = (os.getenv(name) or os.getenv(name.lower()) or "").strip()
     return value or None
 
 GEMINI_API_KEY = _key("GEMINI_API_KEY")

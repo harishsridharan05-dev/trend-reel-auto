@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 1 (scaffold)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 2 (Trend Scout)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -14,7 +14,23 @@ pip install -r requirements.txt
 cp .env.example .env        # add GEMINI_API_KEY
 python -m scripts.hello_gemini
 python -m pytest -q
+python -m agents.trend_scout     # today's trends
 ```
+
+### Trend sources
+
+Every source is optional. A missing key or blocked site is skipped with a warning and the scan carries on.
+
+| Source | Key | Notes |
+|---|---|---|
+| YouTube (India trending + recent Shorts) | `YOUTUBE_API_KEY` | ~200 of 10,000 free daily units per scan |
+| Google News RSS | none | top stories, entertainment, viral searches |
+| Google Trends | none | public daily-trends RSS; `pytrends` as fallback |
+| Reddit | `REDDIT_CLIENT_ID` / `_SECRET` | skipped if unset |
+| Instagram via Apify | `APIFY_TOKEN` | skipped if unset |
+| Google Search grounding | (Gemini key) | tried once a day; skipped if the free tier refuses it |
+
+If every source is down, trends come from the model's general knowledge and are labelled `model_knowledge`.
 
 ## Layout
 
@@ -27,4 +43,7 @@ python -m pytest -q
 | `core/db.py` | SQLite schema (`db/content.db`) and API cache |
 | `core/logging_setup.py` | Logging that redacts keys |
 | `prompts/` | One system prompt per agent (`.md`) |
-| `agents/`, `tools/` | Filled in from Milestone 2 onward |
+| `agents/trend_scout.py` | ① Trend Scout: sources → Gemini → safety filter |
+| `agents/schemas.py` | Pydantic models passed between agents |
+| `tools/sources/` | One module per trend source |
+| `tools/safety.py` | Injection guard (`<untrusted_data>`), no-go keyword filter |

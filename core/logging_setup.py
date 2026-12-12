@@ -21,7 +21,7 @@ _KEY_PARAM = re.compile(r"(key|token|secret)=([^&\s]+)", re.IGNORECASE)
 def redact(text: str) -> str:
     """Remove secret values and ``key=...`` query params from ``text``."""
     for var in _SECRET_VARS:
-        val = os.getenv(var, "").strip()
+        val = (os.getenv(var) or os.getenv(var.lower()) or "").strip()
         if len(val) >= 6:
             text = text.replace(val, "***")
     return _KEY_PARAM.sub(r"\1=***", text)

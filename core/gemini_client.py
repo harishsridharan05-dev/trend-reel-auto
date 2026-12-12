@@ -111,8 +111,13 @@ class GeminiClient:
         temperature: float = 0.7,
         cache_namespace: str = "gemini",
         use_cache: bool = True,
+        max_attempts: int | None = None,
     ) -> GeminiResult:
-        """Ask Gemini for JSON matching ``schema`` and return it validated."""
+        """Ask Gemini for JSON matching ``schema`` and return it validated.
+
+        ``max_attempts`` overrides the retry count (e.g. 1 for an optional
+        feature such as Search grounding that should fail fast).
+        """
         model = model or config.MODEL_REASONING
         key = db.cache_key(
             cache_namespace,
@@ -134,14 +139,15 @@ class GeminiClient:
                 "Run one live scan first (with Demo Cache Mode off)."
             )
 
-        data, sources = self._call(schema, prompt, system=system, model=model,
-                                   grounding=grounding, temperature=temperature)
+        data, sources = self._call(schema, prompt, system=system, model=model, grounding=grounding,
+                                   temperature=temperature, max_attempts=max_attempts)
         db.cache_put(key, {"data": data.model_dump(mode="json"), "sources": sources})
         return GeminiResult(data=data, from_cache=False, grounding_sources=sources, model=model)
 
     # ── Internals ─────────────────────────────────────────
     def _call(self, schema: Type[M], prompt: str, *, system: str | None, model: str,
-              grounding: bool, temperature: float) -> tuple[M, list[dict[str, str]]]:
+              grounding: bool, temperature: float,
+              max_attempts: int | None = None) -> tuple[M, list[dict[str, str]]]:
         from google.genai import types
 
         cfg: dict[str, Any] = {"temperature": temperature}
@@ -167,7 +173,7 @@ class GeminiClient:
 
         last_err: Exception | None = None
         for parse_attempt in range(2):  # one re-ask if the JSON is malformed
-            resp = with_retry(do_call, what=f"Gemini {schema.__name__}")
+            resp = with_retry(do_call, what=f"Gemini {schema.__name__}", max_attempts=max_attempts)
             try:
                 parsed = getattr(resp, "parsed", None)
                 if isinstance(parsed, schema):
