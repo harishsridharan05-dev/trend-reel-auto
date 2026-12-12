@@ -1,7 +1,8 @@
-"""Milestone 5: produce one AI reel MP4 for an AI-routed concept.
+"""Milestones 5-6: produce an AI reel with captions + music, self-review it, fix and retry, or fall back.
 
 Run:  python -m scripts.ai_reel                 # first AI-routed concept today
       python -m scripts.ai_reel --concept c04
+      python -m scripts.ai_reel --no-review     # skip the Gemini video review
 """
 from __future__ import annotations
 
@@ -9,15 +10,46 @@ import argparse
 import sys
 
 import config
-from agents.ai_reel_agent import produce_reel
+from agents.ai_reel_agent import ReelOutcome, produce_reel, produce_with_review
+from agents.team_script_agent import TeamJob, write_team_scripts
 from core import db
 from core.gemini_client import GeminiClient
 from scripts.concepts import plan
 
 
+def print_outcome(title: str, outcome: ReelOutcome) -> None:
+    print("\n" + "═" * 78)
+    for a in outcome.attempts:
+        r = a.report
+        verdict = "✅ PASS" if a.passed else "❌ FAIL"
+        print(f"v{a.version}  {verdict}  {a.path}")
+        if r:
+            checks = {"hook ≤2s": r.hook_lands_in_2s, "product": r.product_visible, "captions": r.captions_readable,
+                      "pacing": r.pacing_ok, "tone": r.brand_tone_match,
+                      "no 3rd-party brands": not r.third_party_branding_visible}
+            print("     " + "  ".join(f"{'✓' if ok else '✗'} {k}" for k, ok in checks.items())
+                  + f"  · quality {r.visual_quality}/10")
+            for i in r.issues:
+                print(f"     • scene {i.scene_no}: {i.problem}  → {i.action}"
+                      + (f" “{i.new_value}”" if i.new_value else ""))
+            if r.summary:
+                print(f"     “{r.summary}”")
+        if not a.passed and a.reasons:
+            print(f"     why it failed: {'; '.join(a.reasons)}")
+    final = outcome.final
+    if outcome.passed and final:
+        res = final.result
+        print(f"\n🤖 {title} → approval queue · {res.duration_s:.1f}s · voice: {res.voice_provider}")
+        for w in res.warnings:
+            print(f"⚠️  {w}")
+        print("🏷️  AI label required when posting (ai_generated = true)")
+        print(f"🎥 {final.path}")
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Produce one AI reel.")
+    p = argparse.ArgumentParser(description="Produce and self-review one AI reel.")
     p.add_argument("--concept", help="concept id, e.g. c04 (default: first AI-routed concept)")
+    p.add_argument("--no-review", action="store_true", help="skip the self-review step")
     args = p.parse_args(argv)
     config.ensure_dirs()
     client = GeminiClient()
@@ -26,37 +58,41 @@ def main(argv: list[str] | None = None) -> int:
         verdicts = judge.by_id()
         trends = {t.id: t for t in scout.trends}
         pool = [c for c in writer.concepts if not verdicts[c.concept_id].rejected]
-        if args.concept:
-            pool = [c for c in pool if c.concept_id == args.concept]
-        else:
-            pool = [c for c in pool if verdicts[c.concept_id].route == "ai"]
+        pool = [c for c in pool if c.concept_id == args.concept] if args.concept else \
+               [c for c in pool if verdicts[c.concept_id].route == "ai"]
         if not pool:
             print("\nNo matching AI-routed concept today.")
             return 0
         concept = pool[0]
-        res = produce_reel(concept, trend=trends.get(concept.trend_id), client=client, emit=print)
+        trend = trends.get(concept.trend_id)
+        if args.no_review:
+            res = produce_reel(concept, trend=trend, client=client, emit=print)
+            run_id = db.start_run()
+            db.save_ai_reel(run_id, res, status="pending_approval")
+            db.finish_run(run_id, "ai_reel_only", {"concept": concept.concept_id, "path": res.path}, [])
+            print(f"\n🎥 {res.path}  (not self-reviewed)")
+            return 0
+        outcome = produce_with_review(concept, trend=trend, client=client, emit=print)
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
         print(f"\n❌ Could not make the reel: {str(exc)[:300]}")
         return 1
 
-    sb = res.storyboard
-    print("\n" + "═" * 78)
-    print(f"🤖 {concept.title}  [{concept.concept_id}]  ·  {res.duration_s:.1f}s  ·  voice: {res.voice_provider}")
-    print(f"   hook: “{sb.hook_text}”   end card: “{sb.end_card_cta}”   mood: {sb.music_mood}")
-    for s, v in zip(sb.scenes, res.visuals):
-        print(f"   {s.scene_no}. {s.duration_s:4.1f}s  {v.source:8s} {v.kind:5s} {s.camera_motion:9s} "
-              f"VO: {s.voiceover_line}")
-        if s.on_screen_text:
-            print(f"      {'':36s}text: {s.on_screen_text}")
-        if s.show_product:
-            print(f"      {'':36s}product: {s.product_image_key}")
-    for w in res.warnings:
-        print(f"⚠️  {w}")
-    print(f"🏷️  AI label required when posting (ai_generated = true)")
-    print(f"🎥 {res.path}")
+    print_outcome(concept.title, outcome)
     run_id = db.start_run()
-    db.save_ai_reel(run_id, res)
-    db.finish_run(run_id, "ai_reel_only", {"concept": concept.concept_id, "path": res.path}, [])
+    for a in outcome.attempts:
+        last = a is outcome.final
+        status = ("pending_approval" if outcome.passed else "rejected") if last else "draft"
+        db.save_ai_reel(run_id, a.result, status=status,
+                        review=a.report.model_dump(mode="json", by_alias=True) if a.report else {"skipped": a.reasons})
+    summary = {"concept": concept.concept_id, "passed": outcome.passed, "versions": len(outcome.attempts)}
+    if not outcome.passed:
+        team = write_team_scripts([TeamJob(concept=concept, verdict=verdicts[concept.concept_id], trend=trend,
+                                           fallback_reason=outcome.fallback_reason)], client=client, emit=print)
+        for s in team.scripts:
+            db.save_team_script(run_id, s, team.pdfs.get(s.concept_id))
+            print(f"\n🎬 Fallback team call sheet: {team.pdfs.get(s.concept_id, '(PDF not created)')}")
+        summary["fallback"] = outcome.fallback_reason
+    db.finish_run(run_id, "ai_reel_only", summary, [])
     return 0
 
 

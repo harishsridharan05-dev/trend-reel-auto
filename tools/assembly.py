@@ -6,8 +6,9 @@ Layers, bottom to top:
   → on-screen text (upper third)
   → hook text (first 2 s)
   → end card (brand name as plain text + CTA + demo offer)
+  → word-by-word captions (lower third, spoken word in the brand colour)
   → disclaimer watermark on every frame (top corner)
-The lower third is left free for captions (added in Milestone 6).
+Audio: voiceover + optional music ducked to ~15% under the voice.
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from agents.schemas import Storyboard, VisualAsset
 from core.brand import BrandBrain
 from core.logging_setup import get_logger
 from tools.products import product_image
-from tools.text_render import text_image
+from tools.text_render import caption_image, text_image
 
 log = get_logger(__name__)
 W, H = config.VIDEO_SIZE
@@ -40,7 +41,8 @@ class AssemblyInput:
     durations: list[float]                # final seconds per scene (fitted to the voice)
     voice_path: str | None
     offer: str = ""
-    extra_audio: list = field(default_factory=list)   # reserved for music (Milestone 6)
+    words: list = field(default_factory=list)          # captions.Word list for word-by-word captions
+    music_path: str | None = None
 
 
 def _hex(c: str) -> tuple[int, int, int]:
@@ -115,13 +117,13 @@ def _product_layer(key: str, start: float, duration: float):
     if not path:
         return None
     img = Image.open(path).convert("RGBA")
-    img.thumbnail((620, 620), Image.LANCZOS)
+    img.thumbnail((540, 540), Image.LANCZOS)
     # soft shadow
     shadow = Image.new("RGBA", (img.width + 40, img.height + 40), (0, 0, 0, 0))
     alpha = img.split()[-1].point(lambda a: int(a * 0.35))
     shadow.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (28, 34), alpha)
     shadow.alpha_composite(img, (0, 0))
-    return _overlay(shadow, start, duration, ((W - shadow.width) // 2, int(H * 0.42)), fade=0.18)
+    return _overlay(shadow, start, duration, ((W - shadow.width) // 2, int(H * 0.36)), fade=0.18)
 
 
 def _end_card(brand: BrandBrain, cta: str, offer: str):
@@ -150,10 +152,38 @@ def _end_card(brand: BrandBrain, cta: str, offer: str):
     return ImageClip(np.asarray(card.convert("RGB"))).with_duration(END_CARD_S)
 
 
+def caption_clips(words: list, accent: tuple[int, int, int], until: float) -> list:
+    """Bold lower-third captions, 1-3 words at a time, the spoken word highlighted in the brand colour."""
+    from tools.captions import chunk_words
+
+    clips = []
+    chunks = [c for c in chunk_words(words) if c and c[0].start < until]
+    for ci, chunk in enumerate(chunks):
+        chunk_end = min(until, chunks[ci + 1][0].start if ci + 1 < len(chunks) else chunk[-1].end + 0.35)
+        texts = [w.text for w in chunk]
+        for wi, w in enumerate(chunk):
+            start = w.start if wi else chunk[0].start
+            end = chunk[wi + 1].start if wi + 1 < len(chunk) else chunk_end
+            if end - start < 0.02:
+                continue
+            img = caption_image(texts, wi, 84, W - 140, highlight=(*accent, 255))
+            clips.append(_overlay(img, start, end - start, ("center", int(H * 0.70) - img.height // 2), fade=0))
+    return clips
+
+
 def _watermark(brand: BrandBrain, duration: float):
     wm = text_image(brand.disclaimer, 30, 700, weight="semibold", fill=(255, 255, 255, 215), stroke=3,
                     stroke_fill=(0, 0, 0, 150))
     return _overlay(wm, 0, duration, (W - wm.width - 34, 46), fade=0)
+
+
+def _speech_spans(words: list) -> list[tuple[float, float]]:
+    """One (start, end) span per voiceover line, for ducking the music."""
+    spans: dict[int, list[float]] = {}
+    for w in words:
+        s = spans.setdefault(w.line, [w.start, w.end])
+        s[0], s[1] = min(s[0], w.start), max(s[1], w.end)
+    return [tuple(v) for v in spans.values()]
 
 
 def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> float:
@@ -190,6 +220,8 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
         hook = text_image(sb.hook_text, 92, W - 140, weight="bold", fill=(255, 255, 255, 255),
                           box=(*accent, 235), pad=34)
         top.append(_overlay(hook, 0, min(HOOK_S, body.duration), ("center", int(H * 0.36)), fade=0.1))
+    if inp.words:
+        top.extend(caption_clips(inp.words, accent, until=body.duration))
     top.append(_watermark(brand, total))
     final = CompositeVideoClip(top, size=(W, H)).with_duration(total)
 
@@ -197,7 +229,10 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
     if inp.voice_path and Path(inp.voice_path).exists():
         voice = AudioFileClip(inp.voice_path)
         audio_tracks.append(voice.subclipped(0, min(voice.duration, total)))
-    audio_tracks.extend(inp.extra_audio)
+    if inp.music_path:
+        from tools.music import music_clip
+        speech = _speech_spans(inp.words)
+        audio_tracks.append(music_clip(Path(inp.music_path), total, speech))
     if audio_tracks:
         final = final.with_audio(CompositeAudioClip(audio_tracks).with_duration(total))
 

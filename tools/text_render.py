@@ -77,3 +77,34 @@ def text_image(text: str, size: int, max_width: int, *, weight: str = "bold",
         x = {"left": pad + stroke, "right": w - pad - stroke - lw}.get(align, (w - lw) // 2)
         d.text((x, pad + stroke + i * line_h), line, font=fnt, fill=fill, stroke_width=stroke, stroke_fill=stroke_fill)
     return img
+
+
+def caption_image(words: list[str], active: int, size: int, max_width: int, *,
+                  fill=(255, 255, 255, 255), highlight=(255, 50, 105, 255), stroke: int = 9,
+                  stroke_fill=(0, 0, 0, 255)) -> Image.Image:
+    """A caption chunk with word ``active`` drawn in the highlight colour (bold, outlined, centred)."""
+    fnt = font(size, "bold")
+    words = [clean(w) for w in words]
+    space = fnt.getlength(" ")
+    lines: list[list[int]] = [[]]
+    width = 0.0
+    for i, w in enumerate(words):
+        wl = fnt.getlength(w)
+        if lines[-1] and width + space + wl > max_width:
+            lines.append([])
+            width = 0.0
+        width += (space if lines[-1] else 0) + wl
+        lines[-1].append(i)
+    line_h = int(size * 1.18)
+    line_w = [sum(fnt.getlength(words[i]) for i in ln) + space * (len(ln) - 1) for ln in lines]
+    w_img = int(max(line_w)) + 2 * stroke + 4
+    h_img = line_h * len(lines) + 2 * stroke + int(size * 0.25)
+    img = Image.new("RGBA", (w_img, h_img), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for li, (ln, lw) in enumerate(zip(lines, line_w)):
+        x = (w_img - lw) / 2
+        for i in ln:
+            d.text((x, stroke + li * line_h), words[i], font=fnt, fill=highlight if i == active else fill,
+                   stroke_width=stroke, stroke_fill=stroke_fill)
+            x += fnt.getlength(words[i]) + space
+    return img

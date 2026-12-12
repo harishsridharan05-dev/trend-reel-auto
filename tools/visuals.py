@@ -11,6 +11,7 @@ Every download or generated image is cached in ``cache/media`` by query.
 from __future__ import annotations
 
 import hashlib
+import re
 from datetime import date
 from pathlib import Path
 from typing import Callable
@@ -95,14 +96,33 @@ def _pixabay(path: str, params: dict) -> dict:
         raise ProviderUnavailable(f"Pixabay unavailable: {type(exc).__name__}") from exc
 
 
-def pixabay_media(scene: Scene, want_video: bool = True) -> VisualAsset:
+_STOP = {"a", "an", "the", "and", "or", "of", "in", "on", "with", "for", "to", "at", "by", "up",
+         "close", "closeup", "shot", "view", "background", "vertical", "portrait", "photo", "video"}
+
+
+def _stem(w: str) -> str:
+    w = w.lower()
+    return w[:-1] if len(w) > 3 and w.endswith("s") else w
+
+
+def relevance(hit: dict, query: str) -> int:
+    """How many meaningful query words appear in a Pixabay hit's tags (0 = off-topic)."""
+    tags = {_stem(t) for tag in hit.get("tags", "").split(",") for t in tag.split()}
+    words = {_stem(w) for w in re.findall(r"[a-zA-Z]+", query) if w.lower() not in _STOP and len(w) > 2}
+    return len(words & tags)
+
+
+def pixabay_media(scene: Scene, want_video: bool = True, avoid: set[str] | None = None) -> VisualAsset:
     q = scene.stock_keywords.strip() or scene.image_prompt[:60]
+    avoid = avoid or set()
     if want_video:
         hits = _pixabay("api/videos/", {"q": q, "video_type": "film"}).get("hits", [])
         def score(h: dict) -> tuple:
             v = h["videos"].get("medium") or h["videos"]["small"]
-            return (v["height"] > v["width"], h.get("duration", 0) >= 3, h.get("downloads", 0))
-        hits = [h for h in hits if h.get("duration", 0) >= 2]
+            return (relevance(h, q), v["height"] > v["width"], h.get("duration", 0) >= 3, h.get("downloads", 0))
+        # Pixabay's video search is loose (e.g. horses for "soda cans"): keep only on-topic clips
+        hits = [h for h in hits if h.get("duration", 0) >= 2 and relevance(h, q) >= 1
+                and str(_cache_path("pixabay_v", str(h["id"]), "mp4")) not in avoid]
         if hits:
             best = max(hits, key=score)
             vids = best["videos"]
@@ -116,9 +136,11 @@ def pixabay_media(scene: Scene, want_video: bool = True) -> VisualAsset:
     hits = _pixabay("api/", {"q": q, "image_type": "photo", "orientation": "vertical"}).get("hits", [])
     if not hits:
         hits = _pixabay("api/", {"q": q, "image_type": "photo"}).get("hits", [])
+    hits = [h for h in hits if relevance(h, q) >= 1
+            and str(_cache_path("pixabay_p", str(h["id"]), "jpg")) not in avoid]
     if not hits:
-        raise ProviderUnavailable(f"Pixabay: nothing found for '{q}'")
-    best = hits[0]
+        raise ProviderUnavailable(f"Pixabay: nothing on-topic for '{q}'")
+    best = max(hits, key=lambda h: relevance(h, q))  # stable: ties keep Pixabay's order
     dest = _cache_path("pixabay_p", str(best["id"]), "jpg")
     if not dest.exists():
         _download(best["largeImageURL"], dest)
@@ -197,7 +219,7 @@ def graphic_scene(scene: Scene, brand: BrandBrain) -> VisualAsset:
 # ── Orchestration ─────────────────────────────────────────
 
 def get_visual(scene: Scene, brand: BrandBrain, client: GeminiClient,
-               providers: list[str] | None = None) -> VisualAsset:
+               providers: list[str] | None = None, avoid: set[str] | None = None) -> VisualAsset:
     """Return a visual for ``scene``, trying providers in order. Never raises."""
     order = list(providers or config.VISUAL_PROVIDERS)
     if "graphic" not in order:
@@ -207,7 +229,7 @@ def get_visual(scene: Scene, brand: BrandBrain, client: GeminiClient,
         order.insert(max(0, order.index("graphic")), "gemini")
     attempts: dict[str, Callable[[], VisualAsset]] = {
         "gemini": lambda: gemini_image(scene, client),
-        "pixabay": lambda: pixabay_media(scene, want_video=scene.visual_source == "stock"),
+        "pixabay": lambda: pixabay_media(scene, want_video=scene.visual_source == "stock", avoid=avoid),
         "pexels": lambda: pexels_media(scene),
         "graphic": lambda: graphic_scene(scene, brand),
     }

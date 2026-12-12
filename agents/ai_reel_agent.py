@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 import config
-from agents.schemas import ContentConcept, ReelResult, Storyboard, Trend
+from agents.schemas import ContentConcept, ReelResult, ReviewReport, Storyboard, Trend, VisualAsset
 from core.brand import BrandBrain, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
@@ -24,6 +26,7 @@ Emit = Callable[[str], None]
 MIN_SCENES, MAX_SCENES = 4, 6
 MIN_SCENE_S, MAX_SCENE_S = 1.5, 3.5
 TARGET_TOTAL = (15.0, 25.0)
+MAX_REVIEW_RETRIES = 2
 
 
 class StoryboardError(RuntimeError):
@@ -106,9 +109,16 @@ def next_version(concept_id: str) -> int:
 
 def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: BrandBrain | None = None,
                  client: GeminiClient | None = None, emit: Emit | None = None,
-                 storyboard: Storyboard | None = None, version: int | None = None) -> ReelResult:
-    """Make one AI reel MP4. Raises only if the storyboard or the final render fails."""
+                 storyboard: Storyboard | None = None, version: int | None = None,
+                 visuals: dict[int, VisualAsset] | None = None, avoid_media: set[str] | None = None) -> ReelResult:
+    """Make one AI reel MP4. Raises only if the storyboard or the final render fails.
+
+    ``visuals`` lets a retry reuse scenes that were fine; scenes missing from
+    it are fetched again (avoiding anything in ``avoid_media``).
+    """
     from tools.assembly import END_CARD_S, AssemblyInput, assemble_reel
+    from tools.captions import word_timings
+    from tools.music import pick_track
     from tools.visuals import get_visual
     from tools.voice import synthesize_lines
 
@@ -130,32 +140,186 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     emit(f"🎞️ Storyboard: {len(storyboard.scenes)} scenes · hook “{storyboard.hook_text}”")
 
     emit("🖼️ Visuals: fetching / generating…")
-    visuals = {}
+    visuals = dict(visuals or {})
     for s in storyboard.scenes:
-        v = get_visual(s, brand, client)
+        if s.scene_no in visuals:
+            continue
+        v = get_visual(s, brand, client, avoid=avoid_media)
         visuals[s.scene_no] = v
         emit(f"   scene {s.scene_no}: {v.source} {v.kind}" + (f"  ({v.note})" if v.note else ""))
 
     version = version or next_version(concept.concept_id)
     out = config.REELS_DIR / f"{concept.concept_id}_v{version}.mp4"
     emit("🎙️ Voiceover…")
-    voice = synthesize_lines([s.voiceover_line for s in storyboard.scenes],
-                             config.MEDIA_CACHE_DIR / "voice" / f"{concept.concept_id}_v{version}.wav")
+    lines = [s.voiceover_line for s in storyboard.scenes]
+    voice = synthesize_lines(lines, config.MEDIA_CACHE_DIR / "voice" / f"{concept.concept_id}_v{version}.wav")
     warnings += voice.warnings
     emit(f"   {voice.provider} voice, {voice.total:.1f}s of narration")
 
     durations = fit_durations(voice.line_durations, END_CARD_S)
     storyboard = storyboard.model_copy(update={"scenes": [s.model_copy(update={"duration_s": d})
                                                           for s, d in zip(storyboard.scenes, durations)]})
+    words, cap_method = [], "none"
+    if voice.provider != "silent":
+        # timings are measured on the voice track; scenes padded beyond their line shift later lines
+        offsets = _line_offsets(voice.line_durations, durations)
+        words, cap_method = word_timings(lines, voice.line_durations, voice.path)
+        words = [w.__class__(w.text, w.start + offsets[w.line], w.end + offsets[w.line], w.line) for w in words]
+        emit(f"💬 Captions: {len(words)} words ({cap_method} timings)")
+    track = pick_track(storyboard.music_mood, seed=concept.concept_id)
+    if track:
+        emit(f"🎵 Music: {track.name} (ducked under the voice)")
+    else:
+        warnings.append(f"No music in {config.MUSIC_DIR.name}/ (add royalty-free tracks named by mood, "
+                        f"e.g. {storyboard.music_mood}_1.mp3); reel has voice only")
+
     emit("🎬 Assembly: rendering 1080×1920…")
+    voice_path = voice.path if voice.provider != "silent" else None
+    if voice_path and durations != voice.line_durations:
+        voice_path = _respace_voice(voice.path, voice.line_durations, durations)
     total = assemble_reel(AssemblyInput(storyboard=storyboard, visuals=visuals, durations=durations,
-                                        voice_path=voice.path if voice.provider != "silent" else None,
-                                        offer=concept.offer), brand, out)
+                                        voice_path=voice_path, offer=concept.offer, words=words,
+                                        music_path=str(track) if track else None), brand, out)
     if not TARGET_TOTAL[0] <= total <= TARGET_TOTAL[1] + 1:
         warnings.append(f"reel is {total:.1f}s (target {TARGET_TOTAL[0]:.0f}-{TARGET_TOTAL[1]:.0f}s)")
     emit(f"✅ AI reel ready: {out.name} ({total:.1f}s, {time.perf_counter() - t0:.0f}s to make)")
     for w in warnings:
         log.warning("AI Reel %s: %s", concept.concept_id, w)
     return ReelResult(concept_id=concept.concept_id, path=str(out), version=version, duration_s=round(total, 2),
-                      storyboard=storyboard, visuals=list(visuals.values()), voice_provider=voice.provider,
-                      warnings=warnings)
+                      storyboard=storyboard, visuals=[visuals[s.scene_no] for s in storyboard.scenes],
+                      voice_provider=voice.provider, warnings=warnings)
+
+
+def _line_offsets(voice_durs: list[float], scene_durs: list[float]) -> list[float]:
+    """How far each line's start moves when scenes are longer than their lines."""
+    out, shift = [], 0.0
+    for v, d in zip(voice_durs, scene_durs):
+        out.append(shift)
+        shift += d - v
+    return out
+
+
+def _respace_voice(path: str, voice_durs: list[float], scene_durs: list[float]) -> str:
+    """Insert silence after each line so every line starts exactly at its scene."""
+    import numpy as np
+    import soundfile as sf
+
+    audio, sr = sf.read(path, dtype="float32")
+    parts, pos = [], 0
+    for v, d in zip(voice_durs, scene_durs):
+        n = int(round(v * sr))
+        parts += [audio[pos:pos + n], np.zeros(max(0, int(round((d - v) * sr))), dtype=np.float32)]
+        pos += n
+    out = path.replace(".wav", "_spaced.wav")
+    sf.write(out, np.concatenate(parts), sr)
+    return out
+
+
+# ── self-review loop (⑤) ───────────────────────────────────
+
+@dataclass
+class ReviewAttempt:
+    version: int
+    path: str
+    report: ReviewReport | None
+    passed: bool
+    reasons: list[str]
+    result: ReelResult
+
+
+@dataclass
+class ReelOutcome:
+    """Final result for one AI-routed concept: an approved-for-review reel, or a fallback."""
+
+    concept_id: str
+    passed: bool
+    attempts: list[ReviewAttempt] = field(default_factory=list)
+    fallback_reason: str = ""
+
+    @property
+    def final(self) -> ReviewAttempt | None:
+        return self.attempts[-1] if self.attempts else None
+
+
+def apply_fixes(sb: Storyboard, report: ReviewReport, brand: BrandBrain) -> tuple[Storyboard, set[int], list[str]]:
+    """Turn review issues into storyboard edits. Returns (new storyboard, scenes needing new visuals, change log)."""
+    scenes = {s.scene_no: s for s in sb.scenes}
+    hook, refresh, log_ = sb.hook_text, set(), []
+
+    def safe(text: str) -> str:
+        out, _ = strip_invented_offers(sanitize_text(text, 120), brand.dummy_offers)
+        return soften_speed_claims(out)
+
+    for issue in report.issues:
+        val = issue.new_value.strip()
+        if issue.action == "change_hook" and val:
+            hook = safe(val)
+            log_.append(f"hook → “{hook}”")
+            continue
+        s = scenes.get(issue.scene_no)
+        if s is None or issue.action == "none":
+            continue
+        if issue.action == "replace_visual":
+            kw = sanitize_text(val, 60) or s.stock_keywords
+            scenes[s.scene_no] = s.model_copy(update={"visual_source": "stock", "stock_keywords": kw})
+            refresh.add(s.scene_no)
+            log_.append(f"scene {s.scene_no}: new visual for “{kw}”")
+        elif issue.action == "change_on_screen_text" and val:
+            scenes[s.scene_no] = s.model_copy(update={"on_screen_text": safe(val)})
+            log_.append(f"scene {s.scene_no}: text → “{safe(val)}”")
+        elif issue.action == "change_voiceover" and val:
+            new = safe(val)
+            if not match_no_go(new, brand.no_go_topics):
+                scenes[s.scene_no] = s.model_copy(update={"voiceover_line": new})
+                log_.append(f"scene {s.scene_no}: voiceover → “{new}”")
+    return sb.model_copy(update={"hook_text": hook, "scenes": [scenes[s.scene_no] for s in sb.scenes]}), refresh, log_
+
+
+def produce_with_review(concept: ContentConcept, trend: Trend | None = None, brand: BrandBrain | None = None,
+                        client: GeminiClient | None = None, emit: Emit | None = None,
+                        max_retries: int = MAX_REVIEW_RETRIES, reviewer=None) -> ReelOutcome:
+    """Produce → review → fix → re-render (≤ ``max_retries`` times). Never raises for review problems."""
+    from tools.review import decide, review_reel
+
+    brand = brand or load_brand()
+    client = client or GeminiClient()
+    emit = emit or (lambda m: log.info(m))
+    reviewer = reviewer or (lambda path, sb: review_reel(path, sb, client))
+    outcome = ReelOutcome(concept_id=concept.concept_id, passed=False)
+    sb, visuals, avoid = None, None, set()
+
+    for attempt in range(max_retries + 1):
+        res = produce_reel(concept, trend, brand, client, emit, storyboard=sb, visuals=visuals, avoid_media=avoid)
+        emit(f"🔍 Self-review: watching {Path(res.path).name}…")
+        try:
+            report = reviewer(res.path, res.storyboard)
+        except Exception as exc:  # noqa: BLE001 - no review must not lose the reel; humans still approve
+            msg = f"self-review unavailable ({str(exc)[:120]})"
+            emit(f"   ⚠️ {msg}; sending to human approval without it")
+            res.warnings.append(msg)
+            outcome.attempts.append(ReviewAttempt(res.version, res.path, None, True, [msg], res))
+            outcome.passed = True
+            return outcome
+        passed, reasons = decide(report)
+        outcome.attempts.append(ReviewAttempt(res.version, res.path, report, passed, reasons, res))
+        emit(f"   {'✅ passed' if passed else '❌ failed'} · quality {report.visual_quality}/10 · "
+             f"{len(report.issues)} issue(s)" + ("" if passed else f" · {'; '.join(reasons)}"))
+        if passed:
+            outcome.passed = True
+            return outcome
+        if attempt == max_retries:
+            break
+        sb, refresh, changes = apply_fixes(res.storyboard, report, brand)
+        if not changes:
+            emit("   no automatic fix available")
+            break
+        for c in changes:
+            emit(f"   🔧 {c}")
+        avoid |= {v.path for v in res.visuals if v.scene_no in refresh}
+        visuals = {v.scene_no: v for v in res.visuals if v.scene_no not in refresh}
+
+    last = outcome.final
+    outcome.fallback_reason = (f"The AI reel did not pass self-review after {len(outcome.attempts)} attempt(s): "
+                               + "; ".join(last.reasons if last else ["unknown"]))
+    emit(f"↩️ Falling back to a team shoot: {outcome.fallback_reason}")
+    return outcome

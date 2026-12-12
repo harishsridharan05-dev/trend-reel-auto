@@ -257,3 +257,31 @@ class ReelResult(BaseModel):
     voice_provider: str
     ai_generated: bool = True
     warnings: list[str] = Field(default_factory=list)
+
+
+# ── ⑤ Self-Review ──────────────────────────────────────────
+
+class ReviewIssue(BaseModel):
+    scene_no: int = Field(description="Scene number with the problem; 0 for the hook, 99 for the end card")
+    problem: str
+    fix: str = Field(description="Plain-English fix")
+    action: Literal["replace_visual", "change_on_screen_text", "change_voiceover", "change_hook", "none"] = Field(
+        description="What the pipeline should change automatically")
+    new_value: str = Field(default="", description="For replace_visual: 2-4 new stock search words; for text "
+                                                   "changes: the new text (short); else empty")
+
+
+class ReviewReport(BaseModel):
+    hook_lands_in_2s: bool
+    product_visible: bool
+    captions_readable: bool
+    pacing_ok: bool
+    brand_tone_match: bool
+    third_party_branding_visible: bool = Field(description="True if any other company's logo, label or readable "
+                                                           "brand text is visible in any frame")
+    visual_quality: int = Field(description="0-10")
+    issues: list[ReviewIssue]
+    pass_: bool = Field(alias="pass", description="Your overall verdict")
+    summary: str = Field(default="", description="One sentence for the marketing team")
+
+    model_config = {"populate_by_name": True}

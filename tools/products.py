@@ -60,9 +60,9 @@ def ensure_product_images(brand: BrandBrain) -> list[str]:
     created = []
     color = brand.brand_colors[0] if brand.brand_colors else "#5B2D90"
     for key, name in product_keys(brand).items():
-        real = config.PRODUCTS_DIR / f"{key}.png"
+        has_real = any((config.PRODUCTS_DIR / f"{key}{ext}").exists() for ext in PHOTO_EXT)
         ph = config.PRODUCTS_DIR / f"{key}.{PLACEHOLDER_TAG}.png"
-        if not real.exists() and not ph.exists():
+        if not has_real and not ph.exists():
             make_placeholder(name, color, ph)
             created.append(key)
     if created:
@@ -71,9 +71,19 @@ def ensure_product_images(brand: BrandBrain) -> list[str]:
     return created
 
 
+PHOTO_EXT = (".png", ".jpg", ".jpeg", ".webp")
+
+
 def product_image(key: str) -> Path | None:
-    """Real photo if present, else the placeholder, else None."""
-    for p in (config.PRODUCTS_DIR / f"{key}.png", config.PRODUCTS_DIR / f"{key}.{PLACEHOLDER_TAG}.png"):
-        if p.exists():
-            return p
-    return None
+    """Real photo (background removed, cached) if present, else the placeholder, else None."""
+    for ext in PHOTO_EXT:
+        real = config.PRODUCTS_DIR / f"{key}{ext}"
+        if real.exists():
+            from tools.cutout import cutout
+            try:
+                return cutout(real)[0]
+            except Exception as exc:  # noqa: BLE001 - fall back to the raw photo
+                log.warning("Cut-out failed for %s: %s", real.name, str(exc)[:120])
+                return real
+    ph = config.PRODUCTS_DIR / f"{key}.{PLACEHOLDER_TAG}.png"
+    return ph if ph.exists() else None

@@ -48,7 +48,7 @@ def get_logger(name: str) -> logging.Logger:
         root.addHandler(handler)
         root.setLevel(config.LOG_LEVEL)
         # quiet noisy libraries
-        for noisy in ("httpx", "httpcore", "google_genai", "urllib3"):
+        for noisy in ("httpx", "httpcore", "google_genai", "urllib3", "fontTools", "faster_whisper"):
             logging.getLogger(noisy).setLevel(logging.WARNING)
         _configured = True
     return logging.getLogger(name)

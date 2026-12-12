@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 5 (AI Reel Producer v1)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 6 (captions, music, product cut-outs, self-review loop)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -17,7 +17,7 @@ python -m pytest -q
 python -m agents.trend_scout     # today's trends
 python -m scripts.concepts       # trends → concepts → judge scores → AI / team route
 python -m scripts.team_briefs    # call sheets + PDFs for team-routed concepts (outputs/scripts/)
-python -m scripts.ai_reel        # one AI reel MP4 (outputs/reels/), --concept c04 to choose
+python -m scripts.ai_reel        # one AI reel MP4 + self-review (outputs/reels/); --concept c04, --no-review
 ```
 
 ### Trend sources
@@ -39,6 +39,12 @@ Every source is optional. A missing key or blocked site is skipped with a warnin
 - **Voice**: Kokoro (local CPU, needs Python 3.10–3.12; first run downloads ~330 MB from the official `hexgrad/Kokoro-82M` repo) → edge-tts (`en-IN-NeerjaNeural`, needs internet) → silent.
 - **Product photos**: put real ones in `assets/products/<key>.png` (e.g. `snacks-beverages.png`); placeholders are generated until then.
 
+- **Captions**: faster-whisper (small, CPU, official `Systran/faster-whisper-small`) gives word timings; words are highlighted one by one in the brand pink. If Whisper isn't available, timings are estimated from each line's length.
+- **Music**: drop royalty-free tracks in `assets/music/`, named by mood: `upbeat_1.mp3`, `dramatic_1.mp3`, `chill_1.mp3`, `funny_1.mp3`. The storyboard picks a mood and the track is ducked to about 15% under the voice. No tracks → voice only, with a warning.
+- **Product cut-outs**: real product photos get their background removed once with BRIA RMBG-1.4 (official `briaai/RMBG-1.4` ONNX weights, run with onnxruntime) and cached in `cache/media/cutouts/`. Its licence allows non-commercial use, which fits an internal demo; review it before any commercial use. Photos that already have transparency are used as they are, and a simple colour-key cut-out is the fallback.
+- **Self-review**: each MP4 is uploaded to Gemini, which returns a JSON critique (hook, product, captions, pacing, tone, third-party logos, quality 0–10, per-scene fixes). A reel passes only if the reviewer passes it, quality ≥ 6 and no other company's branding is visible. Failing reels get the named scenes fixed and re-rendered, at most 2 retries; still failing → a team call sheet is written instead, with the reason. Every attempt and report is stored in `ai_reels`.
+- Pixabay results are only used when their tags share a word with the scene's keywords, because its video search often returns unrelated clips.
+
 If every source is down, trends come from the model's general knowledge and are labelled `model_knowledge`.
 
 ## Layout
@@ -59,6 +65,8 @@ If every source is down, trends come from the model's general knowledge and are 
 | `tools/pdf.py` | Branded call-sheet PDF (bundled Poppins font, OFL) |
 | `agents/ai_reel_agent.py` | ④B Storyboard → visuals → voice → assembly; `ai_generated = true` |
 | `tools/visuals.py`, `tools/voice.py`, `tools/assembly.py` | Visual fallback chain, Kokoro/edge-tts voice, MoviePy render with watermark and end card |
+| `tools/captions.py`, `tools/music.py`, `tools/cutout.py` | Word-timed captions, mood-picked ducked music, product background removal |
+| `tools/review.py` | ⑤ Gemini video self-review and the pass rule |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |
 | `tools/safety.py` | Injection guard (`<untrusted_data>`), no-go keyword filter |
