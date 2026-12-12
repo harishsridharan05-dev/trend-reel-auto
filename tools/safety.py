@@ -113,3 +113,47 @@ def match_no_go(text: str, no_go_topics: Iterable[str]) -> tuple[str, str] | Non
             if re.search(rf"(?<![a-z0-9]){re.escape(w)}(?![a-z0-9])", low):
                 return topic, w
     return None
+
+
+# ── Offer validation ───────────────────────────────────────
+
+# Anything that reads like a promotion: money off, % off, free delivery, cashback, codes.
+_OFFER_PATTERN = re.compile(
+    r"(₹|rs\.?|inr)\s*\d+\s*(off|cashback|discount)|\d+\s*%\s*(off|discount|cashback)|flat\s*(₹|rs\.?|inr)\s*\d+"  # not "flat 402" (an apartment)
+    r"|free\s+delivery|cashback|promo\s*code|coupon|discount\s+code|use\s+code|buy\s+\d+\s+get\s+\d+|bogo",
+    re.IGNORECASE,
+)
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+")
+
+
+def _offer_core(offer: str) -> str:
+    """'DEMO: Flat ₹50 off on first order' → 'flat ₹50 off on first order'."""
+    return re.sub(r"^\s*demo\s*:\s*", "", offer, flags=re.IGNORECASE).strip().lower()
+
+
+def validate_offer(offer: str, allowed: Iterable[str]) -> str:
+    """Return the matching allowed offer (canonical text), or '' if it was invented."""
+    if not offer or not offer.strip():
+        return ""
+    core = _offer_core(offer)
+    for a in allowed:
+        if core == _offer_core(a) or (core in _offer_core(a) and len(core) > 8):
+            return a
+    return ""
+
+
+def strip_invented_offers(text: str, allowed: Iterable[str]) -> tuple[str, list[str]]:
+    """Remove sentences that promise an offer not in ``allowed``.
+
+    Returns the cleaned text and the removed sentences (for logging).
+    Sentences that quote an allowed offer are kept.
+    """
+    allowed_cores = [_offer_core(a) for a in allowed]
+    kept, removed = [], []
+    for sentence in _SENTENCE_SPLIT.split(text or ""):
+        low = sentence.lower()
+        if _OFFER_PATTERN.search(sentence) and not any(c and c in low for c in allowed_cores):
+            removed.append(sentence.strip())
+        else:
+            kept.append(sentence)
+    return " ".join(s for s in kept if s.strip()).strip(), removed
