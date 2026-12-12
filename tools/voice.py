@@ -1,0 +1,124 @@
+"""Voiceover: Kokoro TTS (local CPU) with automatic edge-tts fallback.
+
+Each scene's line is synthesised separately so scene lengths can be fitted to
+the real audio. The clips are joined into one WAV with short pauses.
+If every provider fails, a silent track is returned and the reel still renders.
+
+Kokoro needs Python 3.10-3.12 and downloads its weights once from the official
+``hexgrad/Kokoro-82M`` Hugging Face repo. edge-tts needs internet.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import subprocess
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+import config
+from core.logging_setup import get_logger
+
+log = get_logger(__name__)
+SAMPLE_RATE = 24_000
+GAP_S = 0.18          # pause after each line
+KOKORO_REPO = "hexgrad/Kokoro-82M"
+
+
+@dataclass
+class VoiceTrack:
+    path: str
+    line_durations: list[float]       # seconds of speech per line, including the gap
+    provider: str                     # kokoro | edge | silent
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def total(self) -> float:
+        return sum(self.line_durations)
+
+
+# ── providers: each returns mono float32 audio at SAMPLE_RATE ──
+
+@lru_cache(maxsize=1)
+def _kokoro_pipeline():
+    from kokoro import KPipeline  # needs Python < 3.13
+
+    return KPipeline(lang_code=config.KOKORO_LANG, repo_id=KOKORO_REPO)
+
+
+def kokoro_tts(text: str) -> np.ndarray:
+    pipe = _kokoro_pipeline()
+    chunks = [np.asarray(audio, dtype=np.float32) for _, _, audio in pipe(text, voice=config.KOKORO_VOICE, speed=1.05)
+              if audio is not None]
+    if not chunks:
+        raise RuntimeError("Kokoro produced no audio")
+    return np.concatenate(chunks)
+
+
+def edge_tts(text: str, tmp_dir: Path) -> np.ndarray:
+    import edge_tts as et
+
+    mp3 = tmp_dir / f"edge_{hashlib.md5(text.encode()).hexdigest()[:10]}.mp3"
+    asyncio.run(et.Communicate(text, config.EDGE_VOICE, rate="+6%").save(str(mp3)))
+    wav = mp3.with_suffix(".wav")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", str(SAMPLE_RATE),
+                    str(wav)], check=True)
+    audio, _ = sf.read(wav, dtype="float32")
+    return audio
+
+
+def _trim(audio: np.ndarray, thresh: float = 0.01) -> np.ndarray:
+    """Cut leading/trailing silence so pacing stays snappy."""
+    idx = np.where(np.abs(audio) > thresh)[0]
+    if len(idx) == 0:
+        return audio
+    pad = int(0.04 * SAMPLE_RATE)
+    return audio[max(0, idx[0] - pad): idx[-1] + pad]
+
+
+def synthesize_lines(lines: list[str], out_path: Path, provider: str | None = None,
+                     min_line_s: float = 1.5) -> VoiceTrack:
+    """Voice every line, join them, write ``out_path`` (WAV). Never raises."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    first = (provider or config.VOICE_PROVIDER).lower()
+    order = [first] + [p for p in ("kokoro", "edge") if p != first]
+    warnings: list[str] = []
+    tmp_dir = config.MEDIA_CACHE_DIR / "voice"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+
+    for name in order:
+        try:
+            clips = []
+            for line in lines:
+                text = line.strip()
+                if not text:
+                    clips.append(np.zeros(int(min_line_s * SAMPLE_RATE), dtype=np.float32))
+                    continue
+                audio = kokoro_tts(text) if name == "kokoro" else edge_tts(text, tmp_dir)
+                clips.append(_trim(audio))
+            break
+        except Exception as exc:  # noqa: BLE001 - fall through to the next provider
+            msg = f"{name} voice unavailable ({type(exc).__name__}: {str(exc)[:100]})"
+            log.warning("Voiceover: %s", msg)
+            warnings.append(msg)
+    else:
+        name = "silent"
+        warnings.append("No voice provider worked; the reel has no voiceover.")
+        clips = [np.zeros(int(2.5 * SAMPLE_RATE), dtype=np.float32) for _ in lines]
+
+    gap = np.zeros(int(GAP_S * SAMPLE_RATE), dtype=np.float32)
+    durations, parts = [], []
+    for clip in clips:
+        seg = np.concatenate([clip, gap])
+        if len(seg) < min_line_s * SAMPLE_RATE:      # scenes never shorter than min_line_s
+            seg = np.concatenate([seg, np.zeros(int(min_line_s * SAMPLE_RATE) - len(seg), dtype=np.float32)])
+        durations.append(len(seg) / SAMPLE_RATE)
+        parts.append(seg)
+    audio = np.concatenate(parts) if parts else np.zeros(SAMPLE_RATE, dtype=np.float32)
+    peak = float(np.max(np.abs(audio))) or 1.0
+    sf.write(out_path, (audio / peak * 0.89).astype(np.float32), SAMPLE_RATE)
+    log.info("Voiceover: %s, %.1fs", name, len(audio) / SAMPLE_RATE)
+    return VoiceTrack(path=str(out_path), line_durations=durations, provider=name, warnings=warnings)

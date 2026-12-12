@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 4 (Team Script Writer + PDF call sheets)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 5 (AI Reel Producer v1)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -17,6 +17,7 @@ python -m pytest -q
 python -m agents.trend_scout     # today's trends
 python -m scripts.concepts       # trends → concepts → judge scores → AI / team route
 python -m scripts.team_briefs    # call sheets + PDFs for team-routed concepts (outputs/scripts/)
+python -m scripts.ai_reel        # one AI reel MP4 (outputs/reels/), --concept c04 to choose
 ```
 
 ### Trend sources
@@ -31,6 +32,12 @@ Every source is optional. A missing key or blocked site is skipped with a warnin
 | Reddit | `REDDIT_CLIENT_ID` / `_SECRET` | skipped if unset |
 | Instagram via Apify | `APIFY_TOKEN` | skipped if unset |
 | Google Search grounding | (Gemini key) | tried once a day; skipped if the free tier refuses it |
+
+### AI reel visuals and voice
+
+- **Visuals**, per scene, in `VISUAL_PROVIDERS` order: Gemini image → Pixabay (`PIXABAY_API_KEY`) → Pexels (optional) → built-in brand-colour graphic (always works).
+- **Voice**: Kokoro (local CPU, needs Python 3.10–3.12; first run downloads ~330 MB from the official `hexgrad/Kokoro-82M` repo) → edge-tts (`en-IN-NeerjaNeural`, needs internet) → silent.
+- **Product photos**: put real ones in `assets/products/<key>.png` (e.g. `snacks-beverages.png`); placeholders are generated until then.
 
 If every source is down, trends come from the model's general knowledge and are labelled `model_knowledge`.
 
@@ -50,6 +57,8 @@ If every source is down, trends come from the model's general knowledge and are 
 | `agents/feasibility_judge.py` | ③ Scores 5 criteria; route decided in Python: AI only if average ≥ 7 and every score ≥ 4; IP-dependent concepts rejected |
 | `agents/team_script_agent.py` | ④A Call sheets: hook, shot list, cast from the roster, props, royalty-free audio, caption/hashtags (Flash-Lite), don'ts, AI alternative |
 | `tools/pdf.py` | Branded call-sheet PDF (bundled Poppins font, OFL) |
+| `agents/ai_reel_agent.py` | ④B Storyboard → visuals → voice → assembly; `ai_generated = true` |
+| `tools/visuals.py`, `tools/voice.py`, `tools/assembly.py` | Visual fallback chain, Kokoro/edge-tts voice, MoviePy render with watermark and end card |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |
 | `tools/safety.py` | Injection guard (`<untrusted_data>`), no-go keyword filter |

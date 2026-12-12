@@ -99,6 +99,26 @@ class GeminiClient:
                 names.append(m.name.removeprefix("models/"))
         return sorted(names)
 
+    def generate_image(self, prompt: str, *, model: str | None = None, aspect_ratio: str = "9:16",
+                       max_attempts: int = 1) -> bytes:
+        """Generate one image and return its bytes (PNG/JPEG). Raises on failure or quota."""
+        from google.genai import types
+
+        model = model or config.MODEL_IMAGE
+        if self.demo_cache:
+            raise CacheMiss("Demo Cache Mode: image generation is off.")
+        cfg = types.GenerateContentConfig(response_modalities=["IMAGE"],
+                                          image_config=types.ImageConfig(aspect_ratio=aspect_ratio))
+        resp = with_retry(lambda: self.sdk.models.generate_content(model=model, contents=prompt, config=cfg),
+                          what="Gemini image", max_attempts=max_attempts)
+        for cand in resp.candidates or []:
+            for part in (cand.content.parts if cand.content else []) or []:
+                data = getattr(getattr(part, "inline_data", None), "data", None)
+                if data:
+                    log.info("Gemini image (%s): ok", model)
+                    return data
+        raise RuntimeError("Gemini returned no image (it may have been blocked by safety filters).")
+
     # ── Main entry point ──────────────────────────────────
     def generate_structured(
         self,

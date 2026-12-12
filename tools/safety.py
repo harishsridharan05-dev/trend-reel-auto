@@ -157,3 +157,13 @@ def strip_invented_offers(text: str, allowed: Iterable[str]) -> tuple[str, list[
         else:
             kept.append(sentence)
     return " ".join(s for s in kept if s.strip()).strip(), removed
+
+
+# ── Speed claims ───────────────────────────────────────────
+
+_SPEED_CLAIM = re.compile(r"\b(in|within|under)\s+(?!about\b)(10|ten)\s*(mins?|minutes)\b", re.IGNORECASE)
+
+
+def soften_speed_claims(text: str) -> str:
+    """'delivered in 10 minutes' → 'delivered in about 10 minutes' (never a guaranteed time)."""
+    return _SPEED_CLAIM.sub(lambda m: f"{m.group(1)} about 10 minutes", text or "")

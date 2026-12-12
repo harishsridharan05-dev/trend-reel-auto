@@ -13,10 +13,17 @@ apify-client>=1.7
 # Milestone 4 (call-sheet PDFs; fontTools comes with it)
 fpdf2>=2.8
 
+# Milestone 5 (AI reels)
+moviepy>=2.0
+pillow>=10
+numpy>=1.26
+soundfile>=0.12
+edge-tts>=6.1
+# Kokoro voice (local, CPU). Needs Python 3.10-3.12; on 3.13 the app uses edge-tts automatically.
+kokoro>=0.9; python_version < "3.13"
+
 # Added in later milestones (left commented until needed so setup stays fast)
 # langgraph            # M7 orchestration
-# moviepy>=2.0 pillow numpy   # M5 assembly
-# kokoro soundfile edge-tts   # M5 voice
 # faster-whisper rembg        # M6 captions / compositing
 
 # streamlit plotly     # M8 UI

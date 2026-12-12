@@ -239,3 +239,17 @@ def save_team_script(run_id: int, script, pdf_path: str | None, db_path: Path | 
             "VALUES (?, ?, ?, ?, ?, 'pending_approval', ?)",
             (run_id, script.concept_id, script.model_dump_json(), pdf_path, script.fallback_reason or None, now_iso()))
         return int(cur.lastrowid)
+
+
+# ── AI reels ──────────────────────────────────────────────
+
+def save_ai_reel(run_id: int, result, status: str = "draft", review: dict | None = None,
+                 db_path: Path | None = None) -> int:
+    """Store a ``ReelResult`` (storyboard + path). ``ai_generated`` is always 1."""
+    with connect(db_path) as conn:
+        cur = conn.execute(
+            "INSERT INTO ai_reels (run_id, concept_id, path, version, storyboard, review_json, status, ai_generated,"
+            " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)",
+            (run_id, result.concept_id, result.path, result.version, result.model_dump_json(),
+             json.dumps(review) if review else None, status, now_iso()))
+        return int(cur.lastrowid)

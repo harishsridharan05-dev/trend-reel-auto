@@ -212,3 +212,48 @@ class TeamScript(BaseModel):
     fallback_reason: str = ""        # set when an AI reel failed review and fell back here
     safety_flags: list[str] = Field(default_factory=list)
     ai_generated: bool = False
+
+
+# ── ④B AI Reel Producer ────────────────────────────────────
+
+class Scene(BaseModel):
+    scene_no: int
+    duration_s: float = Field(description="1.5-3.5 seconds (adjusted later to fit the voiceover)")
+    visual_source: Literal["ai_image", "stock"] = Field(description="ai_image for stylised/specific scenes, "
+                                                                    "stock for real-world generic footage")
+    image_prompt: str = Field(description="Prompt for a vertical AI image: subject, setting, style, lighting. "
+                                          "No text, no logos, no brand names, no readable labels")
+    stock_keywords: str = Field(description="2-4 plain English words to search stock footage, e.g. 'kitchen chai'")
+    voiceover_line: str = Field(description="What the narrator says in this scene, max ~9 words")
+    on_screen_text: str = Field(description="Short bold overlay text, max ~6 words, or empty")
+    camera_motion: Literal["zoom_in", "zoom_out", "pan_left", "pan_right"]
+    show_product: bool = Field(description="True to composite a product photo onto this scene")
+    product_image_key: str = Field(default="", description="One of the available product keys, or empty")
+
+
+class Storyboard(BaseModel):
+    concept_id: str
+    hook_text: str = Field(description="Bold text shown over the first 2 seconds, max ~6 words")
+    scenes: list[Scene] = Field(description="5-6 scenes, 15-25 seconds in total")
+    end_card_cta: str = Field(description="Short call to action for the end card, max ~6 words")
+    music_mood: Literal["upbeat", "dramatic", "chill", "funny", "festive"] = "upbeat"
+
+
+class VisualAsset(BaseModel):
+    scene_no: int
+    path: str
+    kind: Literal["image", "video"]
+    source: str            # gemini | pixabay | pexels | graphic
+    note: str = ""
+
+
+class ReelResult(BaseModel):
+    concept_id: str
+    path: str
+    version: int
+    duration_s: float
+    storyboard: Storyboard
+    visuals: list[VisualAsset]
+    voice_provider: str
+    ai_generated: bool = True
+    warnings: list[str] = Field(default_factory=list)

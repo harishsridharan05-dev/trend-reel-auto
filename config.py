@@ -32,6 +32,8 @@ OUTPUTS_DIR = ROOT / "outputs"
 REELS_DIR = OUTPUTS_DIR / "reels"
 SCRIPTS_DIR = OUTPUTS_DIR / "scripts"
 DB_PATH = Path(os.getenv("DB_PATH", ROOT / "db" / "content.db"))
+MEDIA_CACHE_DIR = ROOT / "cache" / "media"                         # downloaded / generated visuals
+FONTS_DIR = ASSETS_DIR / "fonts"
 
 # ── Keys (None when missing → source is skipped) ──────────
 def _key(name: str) -> str | None:
@@ -45,6 +47,7 @@ REDDIT_CLIENT_ID = _key("REDDIT_CLIENT_ID")
 REDDIT_CLIENT_SECRET = _key("REDDIT_CLIENT_SECRET")
 REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "trendreel-demo/0.1")
 PEXELS_API_KEY = _key("PEXELS_API_KEY")
+PIXABAY_API_KEY = _key("PIXABAY_API_KEY")
 APIFY_TOKEN = _key("APIFY_TOKEN")
 TELEGRAM_BOT_TOKEN = _key("TELEGRAM_BOT_TOKEN")
 TELEGRAM_ALLOWED_CHAT_IDS = {
@@ -53,7 +56,13 @@ TELEGRAM_ALLOWED_CHAT_IDS = {
 
 # ── Behaviour ─────────────────────────────────────────────
 DEMO_CACHE = os.getenv("DEMO_CACHE", "0").strip().lower() in {"1", "true", "yes"}
-VOICE_PROVIDER = os.getenv("VOICE_PROVIDER", "kokoro")
+VOICE_PROVIDER = os.getenv("VOICE_PROVIDER", "kokoro")          # kokoro | edge (the other is the fallback)
+KOKORO_VOICE = os.getenv("KOKORO_VOICE", "af_heart")
+KOKORO_LANG = os.getenv("KOKORO_LANG", "a")                       # a = American, b = British English
+EDGE_VOICE = os.getenv("EDGE_VOICE", "en-IN-NeerjaNeural")
+# Visual sources tried in order for each scene; "graphic" (built-in, no key) always works.
+VISUAL_PROVIDERS = [p.strip() for p in os.getenv("VISUAL_PROVIDERS", "gemini,pixabay,pexels,graphic").split(",")
+                    if p.strip()]
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 # Retry / backoff for every external call
@@ -71,5 +80,5 @@ VIDEO_FPS = 30
 
 def ensure_dirs() -> None:
     """Create runtime folders that are git-ignored."""
-    for d in (REELS_DIR, SCRIPTS_DIR, DB_PATH.parent, PRODUCTS_DIR, MUSIC_DIR):
+    for d in (REELS_DIR, SCRIPTS_DIR, DB_PATH.parent, PRODUCTS_DIR, MUSIC_DIR, MEDIA_CACHE_DIR):
         d.mkdir(parents=True, exist_ok=True)

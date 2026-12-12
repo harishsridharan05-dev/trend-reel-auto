@@ -25,3 +25,6 @@ __pycache__/
 venv/
 .pytest_cache/
 .streamlit/secrets.toml
+
+# Generated placeholder product cards (real photos: assets/products/<key>.png)
+assets/products/*.placeholder.png
