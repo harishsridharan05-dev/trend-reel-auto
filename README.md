@@ -4,7 +4,7 @@
 
 A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
 
-Status: **Milestone 7 (LangGraph pipeline + CLI)**. A full setup guide arrives in Milestone 10.
+Status: **Milestone 8 (Streamlit UI)**. A full setup guide arrives in Milestone 10.
 
 ## Quick start (so far)
 
@@ -14,12 +14,28 @@ pip install -r requirements.txt
 cp .env.example .env        # add GEMINI_API_KEY
 python -m scripts.hello_gemini
 python -m pytest -q
+streamlit run app.py              # ★ the UI: scan, review, approve, calendar
 python graph.py --scan            # ★ the whole pipeline in one go (about 10 min), prints a summary
 python -m agents.trend_scout     # today's trends
 python -m scripts.concepts       # trends → concepts → judge scores → AI / team route
 python -m scripts.team_briefs    # call sheets + PDFs for team-routed concepts (outputs/scripts/)
 python -m scripts.ai_reel        # one AI reel MP4 + self-review (outputs/reels/); --concept c04, --no-review
 ```
+
+### The UI (`streamlit run app.py`)
+
+| Screen | What you can do |
+|---|---|
+| 📡 Trend Radar | **Scan Trends Now** with a live agent feed; trend cards with momentum and a countdown; rejected trends and why |
+| 💡 Concepts & Routing | Pitch, product tie-in, radar chart of the 5 judge scores, route badge, reason, AI tip; switch a concept between AI and team; render or brief it |
+| 🎞️ AI Reel Studio | 9:16 player, step tracker, self-review report, storyboard thumbnails with prompts, **Regenerate scene**, approve, download MP4, AI-label badge; render deferred reels |
+| 🎬 Team Shoot Briefs | Call sheet, shot list, cast, props, caption with a copy button, PDF download, approve |
+| 🗓️ Content Calendar | Week view of approved items (AI in purple, team in pink); mark items as shot or posted |
+| 🏷️ Brand Setup | Edit the Brand Brain, team roster and colours; upload product photos |
+
+- **Demo Cache Mode** (sidebar): *Scan* replays the last successful run's feed and shows its results, with no API calls. Use it when presenting.
+- Approving asks for a posting date; the item then appears in the calendar. Nothing is ever posted by the app.
+- Long jobs (scan, rendering) run in the background; their feed updates live at the top of the screen that started them.
 
 ### The full pipeline (`graph.py`)
 
@@ -85,6 +101,7 @@ If every source is down, trends come from the model's general knowledge and are 
 | `tools/visuals.py`, `tools/voice.py`, `tools/assembly.py` | Visual fallback chain, Kokoro/edge-tts voice, MoviePy render with watermark and end card |
 | `tools/captions.py`, `tools/music.py`, `tools/cutout.py` | Word-timed captions, mood-picked ducked music, product background removal |
 | `tools/review.py` | ⑤ Gemini video self-review and the pass rule |
+| `app.py`, `ui/` | Streamlit UI: `ui/data.py` (DB reads/updates), `ui/actions.py` (button jobs), `ui/jobs.py` (background threads), `ui/screens/` (one file per screen) |
 | `graph.py` | ⑦ LangGraph state graph, conditional routing, CLI (`--scan`) |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |

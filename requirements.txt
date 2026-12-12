@@ -31,7 +31,10 @@ faster-whisper>=1.0
 onnxruntime>=1.17
 huggingface_hub>=0.23
 
-# streamlit plotly     # M8 UI
+# Milestone 8: UI
+streamlit>=1.40
+plotly>=5.20
+pandas>=2.0
 # python-telegram-bot apscheduler   # M9
 
 # Dev
