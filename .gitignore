@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Generated data
+outputs/
+db/*.db
+db/*.db-*
+cache/
+*.log
+
+# Model caches
+.cache/
+models/
+hf_cache/
+*.onnx
+*.safetensors
+*.pth
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.streamlit/secrets.toml

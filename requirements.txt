@@ -1,0 +1,18 @@
+# Milestone 1 (core)
+google-genai>=1.20
+pydantic>=2.7
+python-dotenv>=1.0
+
+# Added in later milestones (left commented until needed so setup stays fast)
+# langgraph            # M7 orchestration
+# feedparser praw pytrends google-api-python-client apify-client   # M2 trend sources
+# requests             # M2/M5 HTTP
+# moviepy>=2.0 pillow numpy   # M5 assembly
+# kokoro soundfile edge-tts   # M5 voice
+# faster-whisper rembg        # M6 captions / compositing
+# fpdf2                # M4 PDFs
+# streamlit plotly     # M8 UI
+# python-telegram-bot apscheduler   # M9
+
+# Dev
+pytest>=8

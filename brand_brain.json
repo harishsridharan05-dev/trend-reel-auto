@@ -1,0 +1,29 @@
+{
+  "demo_mode": true,
+  "disclaimer": "Concept demo · Not affiliated with Zepto",
+  "company": "Zepto",
+  "category": "Quick commerce (10-minute delivery app)",
+  "core_promise": "Groceries and essentials delivered in about 10 minutes",
+  "products": [
+    "Fresh fruits & vegetables", "Snacks & beverages", "Dairy & breakfast",
+    "Café items (coffee, quick bites)", "Personal care & beauty",
+    "Home essentials", "Small electronics & accessories", "Festival & party supplies"
+  ],
+  "usp": ["Speed (10 minutes)", "Late-night availability", "Wide range in one app"],
+  "target_audience": "Urban 18-35, students, working professionals, young families in metro cities",
+  "brand_voice": "Playful, witty, Gen-Z, quick one-liners, light Hinglish allowed, never rude",
+  "brand_colors": ["#5B2D90", "#FFFFFF", "#FF3269"],
+  "dummy_offers": [
+    "DEMO: Flat ₹50 off on first order",
+    "DEMO: Free delivery above ₹199"
+  ],
+  "team_roster": [
+    {"name": "Arjun", "vibe": "funny, great at reaction shots"},
+    {"name": "Meera", "vibe": "confident presenter"},
+    {"name": "Karthik", "vibe": "deadpan humour"},
+    {"name": "Sneha", "vibe": "expressive, good at dance trends"}
+  ],
+  "no_go_topics": ["politics", "religion", "tragedies", "competitor bashing",
+                   "health claims", "anything mocking customers or delivery partners"],
+  "posting_platforms": ["Instagram Reels", "Facebook Reels"]
+}

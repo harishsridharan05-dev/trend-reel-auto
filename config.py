@@ -1,0 +1,70 @@
+"""Central configuration for TrendReel Agent.
+
+Everything tunable lives here: model names, paths and feature flags.
+Secrets are read from ``.env`` and never logged.
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
+# ── Models (change freely) ────────────────────────────────
+MODEL_REASONING = os.getenv("MODEL_REASONING", "gemini-2.5-flash")
+MODEL_CHEAP = os.getenv("MODEL_CHEAP", "gemini-2.5-flash-lite")
+MODEL_IMAGE = os.getenv("MODEL_IMAGE", "gemini-2.5-flash-image")
+
+# ── Paths ─────────────────────────────────────────────────
+BRAND_BRAIN_PATH = ROOT / "brand_brain.json"
+PROMPTS_DIR = ROOT / "prompts"
+ASSETS_DIR = ROOT / "assets"
+PRODUCTS_DIR = ASSETS_DIR / "products"
+MUSIC_DIR = ASSETS_DIR / "music"
+OUTPUTS_DIR = ROOT / "outputs"
+REELS_DIR = OUTPUTS_DIR / "reels"
+SCRIPTS_DIR = OUTPUTS_DIR / "scripts"
+DB_PATH = Path(os.getenv("DB_PATH", ROOT / "db" / "content.db"))
+
+# ── Keys (None when missing → source is skipped) ──────────
+def _key(name: str) -> str | None:
+    value = os.getenv(name, "").strip()
+    return value or None
+
+GEMINI_API_KEY = _key("GEMINI_API_KEY")
+YOUTUBE_API_KEY = _key("YOUTUBE_API_KEY")
+REDDIT_CLIENT_ID = _key("REDDIT_CLIENT_ID")
+REDDIT_CLIENT_SECRET = _key("REDDIT_CLIENT_SECRET")
+REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "trendreel-demo/0.1")
+PEXELS_API_KEY = _key("PEXELS_API_KEY")
+APIFY_TOKEN = _key("APIFY_TOKEN")
+TELEGRAM_BOT_TOKEN = _key("TELEGRAM_BOT_TOKEN")
+TELEGRAM_ALLOWED_CHAT_IDS = {
+    int(x) for x in os.getenv("TELEGRAM_ALLOWED_CHAT_IDS", "").split(",") if x.strip().lstrip("-").isdigit()
+}
+
+# ── Behaviour ─────────────────────────────────────────────
+DEMO_CACHE = os.getenv("DEMO_CACHE", "0").strip().lower() in {"1", "true", "yes"}
+VOICE_PROVIDER = os.getenv("VOICE_PROVIDER", "kokoro")
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
+# Retry / backoff for every external call
+RETRY_MAX_ATTEMPTS = int(os.getenv("RETRY_MAX_ATTEMPTS", "5"))
+RETRY_BASE_DELAY_S = float(os.getenv("RETRY_BASE_DELAY_S", "2"))
+RETRY_MAX_DELAY_S = float(os.getenv("RETRY_MAX_DELAY_S", "60"))
+
+# Cache entries are reused within the same calendar day
+CACHE_SCOPE = "day"
+
+# Video
+VIDEO_SIZE = (1080, 1920)
+VIDEO_FPS = 30
+
+
+def ensure_dirs() -> None:
+    """Create runtime folders that are git-ignored."""
+    for d in (REELS_DIR, SCRIPTS_DIR, DB_PATH.parent, PRODUCTS_DIR, MUSIC_DIR):
+        d.mkdir(parents=True, exist_ok=True)
