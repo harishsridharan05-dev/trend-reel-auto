@@ -1,28 +1,95 @@
 # TrendReel Agent (Zepto concept demo)
 
-> **Internal concept demo · Not affiliated with Zepto.**
+> **Internal concept demo · Not affiliated with Zepto.** Zepto is used only as an example brand. Every reel carries that watermark, and no real logo is ever used.
 
-A multi-agent system that scans current trends, pairs them with a brand's products, decides whether each idea should be an **AI-generated reel** or a **team shoot**, and produces either a finished MP4 or a shoot-ready call sheet. Runs on free tools only (Gemini free tier).
+TrendReel finds what is trending in India today, pairs each trend with a brand's products, and decides whether each idea can be made as an **AI-generated reel** or should be **shot by the office team**. It then makes either a finished vertical MP4 or a shoot-ready call sheet (PDF). A person approves everything; **nothing is ever posted automatically.**
 
-Status: **Milestone 9 (Telegram approvals, safety layer, Demo Cache Mode)**. A full setup guide arrives in Milestone 10.
+It runs on free tools only: the free Gemini API, YouTube, Google News/Trends, Pixabay, and open-source models on your own laptop. Cost: ₹0.
 
-## Quick start (so far)
+![Trend Radar](samples/screenshots/1_trend_radar.jpg)
+
+**Want to see results before installing anything?** Open [`samples/`](samples/): two finished reels, three call-sheet PDFs and screenshots of every screen.
+
+---
+
+## Setup (about 10 minutes)
+
+### 1. Install (5 min)
+
+You need **Python 3.12** (3.10–3.12 all work; on 3.13 the main voice, Kokoro, isn't available yet, so the app uses a backup voice). Check with `python --version`. Get Python from python.org if needed. You do **not** need to install FFmpeg; it comes with the packages.
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+python -m venv .venv
+```
+```bash
+source .venv/bin/activate
+```
+(On Windows: `.venv\Scripts\activate`.)
+```bash
 pip install -r requirements.txt
-cp .env.example .env        # add GEMINI_API_KEY
-python -m scripts.hello_gemini
-python -m pytest -q
-streamlit run app.py              # ★ the UI: scan, review, approve, calendar
-python graph.py --scan            # ★ the whole pipeline in one go (about 10 min), prints a summary
-python -m agents.trend_scout     # today's trends
-python -m scripts.concepts       # trends → concepts → judge scores → AI / team route
-python -m scripts.team_briefs    # call sheets + PDFs for team-routed concepts (outputs/scripts/)
-python -m scripts.ai_reel        # one AI reel MP4 + self-review (outputs/reels/); --concept c04, --no-review
+```
+```bash
+cp .env.example .env
+```
+(On Windows: `copy .env.example .env`.)
+
+### 2. Get the free keys (5 min)
+
+Open `.env` in any text editor and paste each key after the `=`. Keys stay on your computer; never share them or commit `.env`.
+
+| Key | Needed? | How to get it (all free) |
+|---|---|---|
+| `GEMINI_API_KEY` | **Required** | Go to https://aistudio.google.com/apikey, sign in with a Google account, click **Create API key**, copy it. |
+| `YOUTUBE_API_KEY` | Recommended | Go to https://console.cloud.google.com, create a project, open **APIs & Services → Library**, enable **YouTube Data API v3**, then **Credentials → Create credentials → API key**. |
+| `PIXABAY_API_KEY` | Recommended | Sign up at https://pixabay.com, then open https://pixabay.com/api/docs/. Your key is shown in green under "key". |
+| `REDDIT_CLIENT_ID` / `_SECRET` | Optional | https://www.reddit.com/prefs/apps → create a "script" app. |
+| `APIFY_TOKEN` | Optional | https://console.apify.com → Settings → Integrations (Instagram hashtags). |
+| `PEXELS_API_KEY` | Optional | Pexels paused new keys in 2026; only fill it in if you already have one. |
+| `TELEGRAM_BOT_TOKEN` | Optional | Only for phone approvals; see [Telegram approvals](#telegram-approvals-optional). |
+
+Any optional key you leave empty is simply skipped with a warning; the app still works.
+
+### 3. Check everything
+
+```bash
+python -m scripts.check_setup
 ```
 
-### The UI (`streamlit run app.py`)
+It checks Python, packages, the video tool, your keys (with one tiny test call each), the Gemini models, music, product photos and disk space. Each line is ✅ fine, ⚠️ works but could be better, or ❌ must fix, with the fix written underneath.
+
+### 4. Run it
+
+```bash
+streamlit run app.py
+```
+
+Your browser opens the app. On the **📡 Trend Radar** screen, either click **🔍 Scan Trends Now** (a real scan, about 10 minutes) or **📦 Load the sample run** to explore ready-made results straight away.
+
+### Make it look like your brand (optional)
+
+- **Product photos:** put real photos in `assets/products/`, named after the product: `fresh-fruits-vegetables`, `snacks-beverages`, `dairy-breakfast`, `caf-items-coffee-quick-bites`, `personal-care-beauty`, `home-essentials`, `small-electronics-accessories`, `festival-party-supplies` (`.png`, `.jpg` or `.webp`; or upload them on the 🏷️ Brand Setup screen). Backgrounds are removed automatically. Until then, reels show a "PRODUCT PHOTO HERE" placeholder card.
+- **Music:** download 3–5 royalty-free tracks from https://pixabay.com/music/ into `assets/music/`, named by mood: `upbeat_1.mp3`, `dramatic_1.mp3`, `chill_1.mp3`, `funny_1.mp3`. Without them, reels have voice only.
+- **Brand details, team roster, colours:** edit them on the 🏷️ Brand Setup screen (saved to `brand_brain.json`).
+
+---
+
+## Demo script for presenting (about 8 minutes)
+
+**The day before:** run one real scan (`python graph.py --scan` or the button) so today's results are saved. If quota runs out, run `python -m scripts.sample_data load` instead. Then turn on **Demo Cache Mode** in the sidebar: the demo now replays saved results and can't fail because of quota or Wi-Fi.
+
+1. **The problem (30 s).** "Trends live for 2–3 days. By the time a team notices, briefs, shoots and edits, the trend is dead. TrendReel does the noticing and the first draft in minutes."
+2. **📡 Trend Radar (1.5 min).** Click **Scan Trends Now** and let the live feed run: "Five agents are working: scouting YouTube, Google News and Trends, then Gemini consolidates." Point at the momentum badges (🔥 rising / ⚡ peaking / 📉 dying) and the countdown. Open **Rejected trends & why**: "Politics and tragedies are dropped automatically. Brand safety comes first."
+3. **💡 Concepts & Routing (2 min).** Open a concept: "The product is part of the joke, not stuck on at the end." Show the radar chart: "A strict judge scores whether our free AI tools can make this well. If not, it goes to the team, because a mediocre AI reel hurts more than no reel." Show one 🤖 and one 🎬 concept, and the override button.
+4. **🎞️ AI Reel Studio (2 min).** Play the reel. Point out the hook in the first 2 seconds, word-by-word captions, end card with the demo offer, the watermark, and the **AI label required** badge. Open the self-review: "Gemini watched its own video, found problems, fixed the scenes and re-rendered."
+5. **🎬 Team Shoot Briefs (1 min).** Show the call sheet: cast picked from the real team by personality, shot list with timings, props, caption with a copy button. Download the PDF: "The team can shoot this in 20 minutes."
+6. **✅ Approve and 🗓️ Calendar (1 min).** Approve one reel and one brief, pick a date, open the calendar. "Nothing is posted automatically. A person always decides."
+7. **Close (30 s).** "All of this ran on free tools for ₹0. Next steps: voice cloning, Hindi and Tamil voiceovers, performance feedback."
+
+**If something goes wrong live:** keep Demo Cache Mode on; every screen still works from saved results. The sample reels and PDFs in `samples/` are a last-resort backup you can open directly.
+
+---
+
+## The app, screen by screen
 
 | Screen | What you can do |
 |---|---|
@@ -37,7 +104,59 @@ python -m scripts.ai_reel        # one AI reel MP4 + self-review (outputs/reels/
 - Approving asks for a posting date; the item then appears in the calendar. Nothing is ever posted by the app.
 - Long jobs (scan, rendering) run in the background; their feed updates live at the top of the screen that started them.
 
-### Telegram approvals
+
+## Running from the terminal
+
+| Command | What it does |
+|---|---|
+| `python graph.py --scan` | The whole pipeline in one go (about 10 min); prints a summary |
+| `python graph.py --replay` | Replays the last successful run, no API calls |
+| `python -m scripts.check_setup` | Checks your setup (`--offline` skips the test calls) |
+| `python -m scripts.sample_data load` | Loads the sample run from `samples/` into the app |
+| `python -m scripts.sample_data export --run N` | Saves run N as the new sample |
+| `python -m agents.trend_scout` | Just today's trends |
+| `python -m scripts.concepts` | Trends → concepts → judge scores → route |
+| `python -m scripts.team_briefs` | Call sheets + PDFs (`outputs/scripts/`) |
+| `python -m scripts.ai_reel --concept c04` | One AI reel + self-review (`outputs/reels/`) |
+| `python -m scripts.hello_gemini` | Tiny Gemini test |
+| `python -m pytest -q` | Automated tests |
+
+Results of each day's API calls are cached, so running a step again the same day costs no quota.
+
+---
+
+## Troubleshooting
+
+Errors are shown in plain English with what to do. The common ones:
+
+| You see | What to do |
+|---|---|
+| "The free Gemini quota is used up for now" | Wait (per-minute limits clear in a minute, daily limits overnight) or turn on **Demo Cache Mode**. |
+| "Gemini rejected the API key" | Check `GEMINI_API_KEY` in `.env`, with no spaces or quotes. |
+| "The Gemini model named in config.py isn't available to your key" | Run `python -m scripts.check_setup`; it lists models that work. Set `MODEL_REASONING` / `MODEL_CHEAP` in `.env`. |
+| "Couldn't reach the internet" | Check Wi-Fi, then try again. |
+| "The database is busy" | Wait for it to finish, or restart the app. |
+| A source says "skipped" | Its optional key is empty. That's fine. |
+| No voice, or a different voice | On Python 3.13 the backup voice (edge-tts) is used; it needs internet. Use Python 3.12 for Kokoro. |
+| First reel is slow | The first run downloads the voice, caption and cut-out models (about 0.8 GB, once). |
+| The scan takes longer than 10 minutes | Set `MAX_AI_REELS_PER_RUN=1` in `.env`; other AI concepts are saved and can be rendered later from the AI Reel Studio. |
+
+---
+
+## Good to know
+
+- **Free-tier limits.** A full scan uses roughly 15–25 Gemini calls. Calls are batched, cached for the day and retried politely after "too many requests". Google Search grounding and image generation are often not available on the free tier; the app detects that and uses other sources.
+- **Speed.** About 1–2 minutes for trends and concepts, plus 1.5–3 minutes per AI reel (2 by default).
+- **Licences.** The cut-out model (BRIA RMBG-1.4) allows non-commercial use only, which fits an internal demo; review it before commercial use. Pixabay media is free to use under the Pixabay licence. The PDF font (Poppins) is under the SIL Open Font License.
+- **AI label.** Every AI reel is marked `ai_generated` and should be labelled as AI content when posted.
+
+### Demo Cache Mode
+
+Turn it on in the sidebar, set `DEMO_CACHE=1` in `.env`, or run `python graph.py --replay`. It replays the last successful run (its live feed and its results) with no API calls, so a demo still works when the free quota has run out or the Wi-Fi drops. Buttons that would call the APIs are disabled while it's on. With no saved run yet, load the sample first: `python -m scripts.sample_data load`.
+
+### Telegram approvals (optional)
+
+Not needed for the demo: every approval can be done in the app. To approve from a phone:
 
 1. In Telegram, message **@BotFather** → `/newbot` → copy the token into `.env` as `TELEGRAM_BOT_TOKEN`.
 2. Run `python -m bot.telegram_bot` and send your bot any message. The bot doesn't reply, but the terminal prints your chat id. Put it in `.env` as `TELEGRAM_ALLOWED_CHAT_IDS` (comma-separate several) and restart the bot.
@@ -54,15 +173,13 @@ Approving in Telegram schedules the item for the next day in the Content Calenda
 - **AI label:** every AI reel has `ai_generated = true` and an "AI label required when posting" badge.
 - **Model weights** only from the official Hugging Face repos listed in `tools/hf_guard.py`.
 
-### Demo Cache Mode
-
-Turn it on in the UI sidebar, or set `DEMO_CACHE=1`, or run `python graph.py --replay`. It replays the last successful run (its feed and its results) with no API calls, so a demo still works when the free quota has run out. Buttons that would call the APIs are disabled while it's on.
-
 ### Daily scan (optional)
 
 `python -m scripts.daily_scan --at 09:00` runs the full scan every day (APScheduler) and sends the Telegram summary.
 
-### The full pipeline (`graph.py`)
+## How it works
+
+### The pipeline (`graph.py`)
 
 ```
 trend_scout → content_writer → feasibility_judge
@@ -106,7 +223,7 @@ Every source is optional. A missing key or blocked site is skipped with a warnin
 
 If every source is down, trends come from the model's general knowledge and are labelled `model_knowledge`.
 
-## Layout
+### Code layout
 
 | Path | What |
 |---|---|
@@ -130,6 +247,9 @@ If every source is down, trends come from the model's general knowledge and are 
 | `bot/telegram_bot.py`, `tools/telegram_approvals.py` | Telegram approval bot (allow-listed chats only) and sending from the UI |
 | `tools/hf_guard.py` | Official Hugging Face repos allow-list |
 | `scripts/daily_scan.py` | Optional daily schedule |
+| `scripts/check_setup.py` | Setup checker with plain-English fixes |
+| `scripts/sample_data.py` | Export / load the sample run in `samples/` |
+| `core/errors.py` | Turns technical errors into plain-English messages |
 | `graph.py` | ⑦ LangGraph state graph, conditional routing, CLI (`--scan`) |
 | `agents/schemas.py` | Pydantic models passed between agents |
 | `tools/sources/` | One module per trend source |

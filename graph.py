@@ -111,7 +111,9 @@ def _trend(state: State, concept: ContentConcept) -> Trend | None:
 
 
 def _plain(exc: Exception) -> str:
-    return str(exc).strip().splitlines()[0][:240] if str(exc).strip() else type(exc).__name__
+    from core.errors import friendly_error
+
+    return friendly_error(exc)
 
 
 # ── Nodes ──────────────────────────────────────────────────

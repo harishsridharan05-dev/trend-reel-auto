@@ -14,6 +14,7 @@ from agents.feasibility_judge import AI_MIN_AVERAGE, AI_MIN_SCORE, judge_concept
 from agents.schemas import SCORE_FIELDS
 from agents.trend_scout import scout_trends
 from core import db
+from core.errors import friendly_error
 from core.gemini_client import GeminiClient
 
 _SHORT = {"visual_generability": "visuals", "human_independence": "no humans", "trend_format_match": "format",
@@ -42,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         scout, writer, judge = plan(client, use_grounding=not args.no_grounding)
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
-        print(f"\n❌ Could not finish: {str(exc)[:300]}")
+        print(f"\n❌ Could not finish: {friendly_error(exc)}")
         return 1
 
     trends = {t.id: t for t in scout.trends}

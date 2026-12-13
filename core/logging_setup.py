@@ -18,12 +18,17 @@ _SECRET_VARS = (
 _KEY_PARAM = re.compile(r"(key|token|secret)=([^&\s]+)", re.IGNORECASE)
 
 
+# Google API keys (Gemini, YouTube) have a fixed shape; hide them even if they aren't in the environment.
+_GOOGLE_KEY = re.compile(r"AIza[0-9A-Za-z_\-]{35}")
+
+
 def redact(text: str) -> str:
     """Remove secret values and ``key=...`` query params from ``text``."""
     for var in _SECRET_VARS:
         val = (os.getenv(var) or os.getenv(var.lower()) or "").strip()
         if len(val) >= 6:
             text = text.replace(val, "***")
+    text = _GOOGLE_KEY.sub("***", text)
     return _KEY_PARAM.sub(r"\1=***", text)
 
 

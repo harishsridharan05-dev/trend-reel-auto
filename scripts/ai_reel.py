@@ -13,6 +13,7 @@ import config
 from agents.ai_reel_agent import ReelOutcome, produce_reel, produce_with_review
 from agents.team_script_agent import TeamJob, write_team_scripts
 from core import db
+from core.errors import friendly_error
 from core.gemini_client import GeminiClient
 from scripts.concepts import plan
 
@@ -74,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         outcome = produce_with_review(concept, trend=trend, client=client, emit=print)
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
-        print(f"\n❌ Could not make the reel: {str(exc)[:300]}")
+        print(f"\n❌ Could not make the reel: {friendly_error(exc)}")
         return 1
 
     print_outcome(concept.title, outcome)

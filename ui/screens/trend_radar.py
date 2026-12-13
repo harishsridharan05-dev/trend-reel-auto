@@ -54,7 +54,18 @@ def render(run: data.RunData | None, demo: bool) -> None:
         live_feed(job)
 
     if not run:
-        st.info("No scan yet. Press **Scan Trends Now** to find today's trends.")
+        st.info("No scan yet. Press **Scan Trends Now** to find today's trends (about 10 minutes), "
+                "or load the included sample run to explore the app right away.")
+        if st.button("📦 Load the sample run"):
+            from scripts.sample_data import load
+
+            try:
+                load()
+            except SystemExit as exc:
+                st.error(str(exc))
+            else:
+                st.session_state.select_latest = True
+                st.rerun()
         return
 
     if run.status == "failed":

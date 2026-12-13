@@ -239,7 +239,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         res = scout_trends(use_grounding=not args.no_grounding, emit=print)
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
-        print(f"\n❌ Trend Scout could not finish: {str(exc)[:300]}")
+        from core.errors import friendly_error
+        print(f"\n❌ Trend Scout could not finish: {friendly_error(exc)}")
         return 1
     print_result(res)
     if not args.no_save:

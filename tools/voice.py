@@ -60,13 +60,20 @@ def kokoro_tts(text: str) -> np.ndarray:
     return np.concatenate(chunks)
 
 
+def _ffmpeg() -> str:
+    """The FFmpeg that ships with imageio-ffmpeg (installed with MoviePy): no separate install needed."""
+    import imageio_ffmpeg
+
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def edge_tts(text: str, tmp_dir: Path) -> np.ndarray:
     import edge_tts as et
 
     mp3 = tmp_dir / f"edge_{hashlib.md5(text.encode()).hexdigest()[:10]}.mp3"
     asyncio.run(et.Communicate(text, config.EDGE_VOICE, rate="+6%").save(str(mp3)))
     wav = mp3.with_suffix(".wav")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", str(SAMPLE_RATE),
+    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", str(SAMPLE_RATE),
                     str(wav)], check=True)
     audio, _ = sf.read(wav, dtype="float32")
     return audio
@@ -103,7 +110,8 @@ def synthesize_lines(lines: list[str], out_path: Path, provider: str | None = No
                 clips.append(_trim(audio))
             break
         except Exception as exc:  # noqa: BLE001 - fall through to the next provider
-            msg = f"{name} voice unavailable ({type(exc).__name__}: {str(exc)[:100]})"
+            from core.errors import friendly_error
+            msg = f"{name} voice unavailable: {friendly_error(exc)[:140]}"
             log.warning("Voiceover: %s", msg)
             warnings.append(msg)
     else:

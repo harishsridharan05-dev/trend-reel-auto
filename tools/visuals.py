@@ -246,5 +246,6 @@ def get_visual(scene: Scene, brand: BrandBrain, client: GeminiClient,
         except ProviderUnavailable as exc:
             notes.append(f"{name}: {exc}")
         except Exception as exc:  # noqa: BLE001 - a broken provider must not stop the reel
-            notes.append(f"{name}: {type(exc).__name__}: {str(exc)[:80]}")
+            from core.errors import friendly_error
+            notes.append(f"{name}: {friendly_error(exc)[:110]}")
     raise AssertionError("graphic provider cannot fail")  # pragma: no cover

@@ -298,7 +298,8 @@ def review_step(res: ReelResult, reviewer: Callable[[str, Storyboard], ReviewRep
     try:
         report = reviewer(res.path, res.storyboard)
     except Exception as exc:  # noqa: BLE001 - no review must not lose the reel; humans still approve
-        msg = f"self-review unavailable ({str(exc)[:120]})"
+        from core.errors import friendly_error
+        msg = f"self-review unavailable: {friendly_error(exc)}"
         emit(f"   ⚠️ {msg}; sending to human approval without it")
         res.warnings.append(msg)
         return ReviewAttempt(res.version, res.path, None, True, [msg], res)

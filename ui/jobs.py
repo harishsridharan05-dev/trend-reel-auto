@@ -39,7 +39,9 @@ class Job:
             self.result = self.fn(self.events.put)
         except Exception as exc:  # noqa: BLE001 - shown in the feed in plain English
             log.error("UI job %s failed: %s", self.label, traceback.format_exc(limit=3))
-            msg = str(exc).strip().splitlines()[0][:300] if str(exc).strip() else type(exc).__name__
+            from core.errors import friendly_error
+
+            msg = friendly_error(exc)
             self.error = msg
             self.events.put(f"❌ {msg}")
         finally:

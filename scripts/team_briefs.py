@@ -13,6 +13,7 @@ import config
 from agents.schemas import TeamScript
 from agents.team_script_agent import TeamJob, write_team_scripts
 from core import db
+from core.errors import friendly_error
 from core.gemini_client import GeminiClient
 from scripts.concepts import plan
 
@@ -73,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         res = write_team_scripts(jobs, client=client, emit=print)
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
-        print(f"\n❌ Could not finish: {str(exc)[:300]}")
+        print(f"\n❌ Could not finish: {friendly_error(exc)}")
         return 1
 
     run_id = db.start_run()
