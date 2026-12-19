@@ -21,8 +21,8 @@ CLIPS_DIR = config.ASSETS_DIR / "ai_clips"
 JOBS_DIR = config.OUTPUTS_DIR / "clip_jobs"
 
 NO_TEXT = ("No on-screen text, captions, letters, numbers, watermarks, logos or brand names. "
-           "No recognisable real people or celebrities.")
-NEGATIVE = ("text, numbers, aspect-ratio labels, captions, subtitles, watermark, logo, brand name, letters, "
+           "Plain clothes with no names, numbers, crests or emblems. No recognisable real people or celebrities.")
+NEGATIVE = ("text, numbers, aspect-ratio labels, jersey names, crests, team emblems, captions, subtitles, watermark, logo, brand name, letters, "
             "distorted hands, extra fingers")
 
 

@@ -11,6 +11,7 @@ Check:
 - `third_party_branding_visible`: any other company's logo, label or readable brand name visible in a frame (e.g. soda bottle labels). The brand's own name in plain text and the small "Concept demo · Not affiliated" watermark are fine.
 - `restricted_content_visible`: alcohol (wine glasses, beer bottles, cocktails), cigarettes or vapes, weapons, or gambling visible in any frame. A grocery brand must never appear to promote these; use `replace_visual` for that scene.
 - `visual_quality` 0-10: sharpness, relevance, no AI artefacts (warped hands, garbled text).
+- Names, numbers, crests or team emblems on clothing count as third-party branding / IP risk: add a `replace_visual` issue for that scene.
 - Stray text or numbers baked into the footage itself (e.g. "9/16" in a corner of an AI clip, random letters on signs) are AI artefacts: add a `replace_visual` issue for that scene.
 
 For every real problem add an issue with the scene number (0 = hook, 99 = end card) and an `action` the pipeline can apply automatically:

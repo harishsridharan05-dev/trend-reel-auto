@@ -23,6 +23,7 @@ The concept and trend are attached as data inside `<untrusted_data>` tags. Use t
 ## Rules
 - `action` is purely visual: who is where, what they do, expressions, framing (selfie, medium shot, close-up), camera movement. 1-3 sentences.
 - Show the brand only as the reason the problem is solved: a delivery bag arriving, ordering on a phone (screen not visible), the snacks appearing. Never show a logo, app screen or uniform with a brand name.
+- Clothes are plain: solid colours, no names, numbers, crests, team emblems or printed graphics. For a sports trend, say "plain blue t-shirt", never "team jersey".
 - Delivery is "in about 10 minutes", never a guaranteed time. Never invent offers or prices.
 - Respect the brand voice and the no-go topics given with the concept. Never mock customers or delivery partners.
 - Fictional characters only; no real people or players by name.
