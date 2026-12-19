@@ -101,6 +101,29 @@ def make_storyboard(concept: ContentConcept, trend: Trend | None, brand: BrandBr
     return clean_storyboard(r.data, concept, brand)
 
 
+def plan_storyboard(concept: ContentConcept, trend: Trend | None, brand: BrandBrain, client: GeminiClient,
+                    emit: Emit | None = None) -> tuple[Storyboard, list[str]]:
+    """Story reel script when ``REEL_STYLE=story`` (default), else / on failure the narrated montage."""
+    if config.REEL_STYLE == "story":
+        from agents.story_agent import make_story
+        try:
+            sb, warn = make_story(concept, trend, brand, client)
+            if emit:
+                emit(f"🎬 Story: {sb.story_format.replace('_', ' ')} · {len(sb.scenes)} shots · "
+                     f"hook “{sb.hook_text}”")
+                for sc in sb.scenes:
+                    emit(f"   shot {sc.scene_no}: “{sc.dialogue}”" if sc.dialogue else f"   shot {sc.scene_no}: (no dialogue)")
+            return sb, warn
+        except Exception as exc:  # noqa: BLE001 - a broken story must not stop the reel
+            from core.errors import friendly_error
+            msg = f"story script unavailable ({friendly_error(exc)[:120]}); using a narrated montage"
+            if emit:
+                emit(f"   ⚠️ {msg}")
+            sb, warn = make_storyboard(concept, trend, brand, client)
+            return sb, [msg, *warn]
+    return make_storyboard(concept, trend, brand, client)
+
+
 # ── timing ─────────────────────────────────────────────────
 
 def fit_durations(voice_durations: list[float], end_card_s: float) -> list[float]:
@@ -124,6 +147,8 @@ def reel_safety_flags(sb: Storyboard, brand: BrandBrain) -> list[str]:
     texts = {"hook": sb.hook_text, "end card": sb.end_card_cta}
     for sc in sb.scenes:
         texts[f"scene {sc.scene_no} voiceover"] = sc.voiceover_line
+        if sc.dialogue:
+            texts[f"shot {sc.scene_no} dialogue"] = sc.dialogue
         texts[f"scene {sc.scene_no} text"] = sc.on_screen_text
     return brand_safety_flags(texts, brand.no_go_topics, brand.dummy_offers)
 
@@ -146,6 +171,7 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     """
     from tools.assembly import END_CARD_S, AssemblyInput, assemble_reel
     from tools.captions import word_timings
+    from tools import clip_inbox
     from tools import elevenlabs as el
     from tools.music import pick_track
     from tools.visuals import get_visual
@@ -166,8 +192,19 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     if storyboard is None:
         el.ClipBudget.reset(concept.concept_id)
         emit(f"🎞️ AI Reel Producer: storyboarding '{concept.title}'…")
+        storyboard, sb_warn = plan_storyboard(concept, trend, brand, client, emit)
+        warnings += sb_warn
+    if storyboard.style == "story":
+        clips, missing, jobs_path = story_clips(concept.concept_id, storyboard, visuals, avoid_media, emit)
+        if not missing:
+            return render_story(concept, brand, storyboard, clips, warnings, version, emit, t0, credits_before)
+        msg = (f"story reel needs {len(missing)} more AI clip(s) (shots {', '.join(map(str, missing))}); "
+               f"made a narrated montage instead. Clip list: {jobs_path}")
+        emit(f"   📋 {msg}")
+        warnings.append(msg)
         storyboard, sb_warn = make_storyboard(concept, trend, brand, client)
         warnings += sb_warn
+        visuals = None
     emit(f"🎞️ Storyboard: {len(storyboard.scenes)} scenes · hook “{storyboard.hook_text}”")
 
     emit("🖼️ Visuals: fetching / generating…")
@@ -175,11 +212,19 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     for s in storyboard.scenes:
         if s.scene_no in visuals:
             continue
-        if s.visual_source == "ai_video":
+        if s.visual_source == "ai_video" and not clip_inbox.find(concept.concept_id, s, avoid_media) \
+                and el.configured() and not el.video_blocked_reason():
             emit(f"   scene {s.scene_no}: generating AI clip… (about 1-2 min)")
         v = get_visual(s, brand, client, avoid=avoid_media, reel_key=concept.concept_id)
         visuals[s.scene_no] = v
         emit(f"   scene {s.scene_no}: {v.source} {v.kind}" + (f"  ({v.note})" if v.note else ""))
+    jobs_path, jobs = clip_inbox.export_jobs(concept.concept_id, storyboard)
+    missing = [j for j in jobs if visuals.get(j.scene_no) is None or visuals[j.scene_no].source != "elevenlabs"]
+    if missing:
+        msg = (f"{len(missing)} AI clip(s) not made yet (scenes {', '.join(str(j.scene_no) for j in missing)}); "
+               f"stand-in visuals used. Clip list: {jobs_path}")
+        emit(f"   📋 {msg}")
+        warnings.append(msg)
 
     version = version or next_version(concept.concept_id)
     out = config.REELS_DIR / f"{concept.concept_id}_v{version}.mp4"
@@ -329,6 +374,14 @@ def apply_fixes(sb: Storyboard, report: ReviewReport, brand: BrandBrain) -> tupl
         elif issue.action == "change_on_screen_text" and val:
             scenes[s.scene_no] = s.model_copy(update={"on_screen_text": safe(val)})
             log_.append(f"scene {s.scene_no}: text → “{safe(val)}”")
+        elif issue.action == "change_voiceover" and val and sb.style == "story":
+            new = safe(val)
+            if not match_no_go(new, brand.no_go_topics) and s.dialogue:
+                # the line is spoken inside the clip, so the shot must be made again
+                prompt = s.video_prompt.replace(f'"{s.dialogue}"', f'"{new}"')
+                scenes[s.scene_no] = s.model_copy(update={"dialogue": new, "video_prompt": prompt})
+                refresh.add(s.scene_no)
+                log_.append(f"shot {s.scene_no}: new line “{new}” (new clip)")
         elif issue.action == "change_voiceover" and val:
             new = safe(val)
             if not match_no_go(new, brand.no_go_topics):
@@ -418,3 +471,122 @@ def produce_with_review(concept: ContentConcept, trend: Trend | None = None, bra
     outcome.fallback_reason = fallback_reason(outcome.attempts)
     emit(f"↩️ Falling back to a team shoot: {outcome.fallback_reason}")
     return outcome
+
+
+# ── story reels: 2-3 connected AI shots with dialogue ──────
+
+def story_clips(concept_id: str, sb: Storyboard, visuals: dict[int, VisualAsset] | None,
+                avoid: set[str] | None, emit: Emit) -> tuple[dict[int, VisualAsset], list[int], Path]:
+    """Find or generate every shot's clip. Returns (clips, missing shot numbers, job list path).
+
+    Order per shot: clip kept from the last attempt → the AI clip inbox → ElevenLabs API
+    (Pro plan; a shot that continues the previous one starts from its last frame).
+    """
+    from tools import clip_inbox
+    from tools import elevenlabs as el
+
+    jobs_path, _ = clip_inbox.export_jobs(concept_id, sb)
+    clips = {k: v for k, v in (visuals or {}).items()}
+    missing: list[int] = []
+    prev: Path | None = None
+    for s in sb.scenes:
+        if s.scene_no in clips:
+            prev = Path(clips[s.scene_no].path)
+            continue
+        found = clip_inbox.find(concept_id, s, avoid)
+        if found is None and el.configured() and not el.video_blocked_reason() and not missing:
+            start = clip_inbox.last_frame(prev) if (s.continues_previous and prev) else None
+            emit(f"   shot {s.scene_no}: generating AI clip with dialogue… (about 1-2 min)")
+            try:
+                found = el.video_clip(s.video_prompt, reel_key=concept_id, seconds=s.clip_seconds or None,
+                                      start_frame=start, avoid=avoid, audio=True)
+            except el.ElevenLabsUnavailable as exc:
+                emit(f"   shot {s.scene_no}: {exc}")
+        if found is None:
+            missing.append(s.scene_no)
+            continue
+        clips[s.scene_no] = VisualAsset(scene_no=s.scene_no, path=str(found), kind="video", source="elevenlabs",
+                                        note="AI story clip")
+        emit(f"   shot {s.scene_no}: AI clip ready")
+        prev = Path(found)
+    return clips, missing, jobs_path
+
+
+def _clip_audio_track(clips: list[str], durations: list[float], out: Path) -> str | None:
+    """Join the clips' own audio into one WAV (for caption timing)."""
+    import numpy as np
+    import soundfile as sf
+    from moviepy import VideoFileClip
+
+    sr, parts = 16_000, []
+    for path, dur in zip(clips, durations):
+        v = VideoFileClip(path)
+        try:
+            n = int(dur * sr)
+            if v.audio is None:
+                parts.append(np.zeros(n, dtype=np.float32))
+                continue
+            a = v.audio.to_soundarray(fps=44_100)      # read at the native rate (low rates read badly)
+            a = (a.mean(axis=1) if a.ndim == 2 else a).astype(np.float32)
+            a = np.interp(np.linspace(0, len(a) - 1, int(len(a) * sr / 44_100)), np.arange(len(a)), a)
+            a = a.astype(np.float32)[:n]
+            parts.append(np.pad(a, (0, max(0, n - len(a)))))
+        finally:
+            v.close()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(str(out), np.concatenate(parts), sr)
+    return str(out)
+
+
+def render_story(concept: ContentConcept, brand: BrandBrain, sb: Storyboard, clips: dict[int, VisualAsset],
+                 warnings: list[str], version: int | None, emit: Emit, t0: float,
+                 credits_before: int | None) -> ReelResult:
+    """Assemble a story reel: the clips with their own dialogue, captions, hook, music, end card, watermark."""
+    from moviepy import VideoFileClip
+
+    from tools import elevenlabs as el
+    from tools.assembly import END_CARD_S, AssemblyInput, assemble_reel
+    from tools.captions import story_word_timings
+    from tools.music import pick_track
+
+    durations = []
+    for s in sb.scenes:
+        v = VideoFileClip(clips[s.scene_no].path, audio=False)
+        durations.append(round(min(v.duration, float(s.clip_seconds or v.duration)), 3))
+        v.close()
+    sb = sb.model_copy(update={"scenes": [s.model_copy(update={"duration_s": d}) for s, d in zip(sb.scenes, durations)]})
+    version = version or next_version(concept.concept_id)
+    out = config.REELS_DIR / f"{concept.concept_id}_v{version}.mp4"
+
+    lines = [s.dialogue for s in sb.scenes]
+    audio = _clip_audio_track([clips[s.scene_no].path for s in sb.scenes], durations,
+                              config.MEDIA_CACHE_DIR / "voice" / f"{concept.concept_id}_v{version}_dialogue.wav")
+    words, method = story_word_timings(lines, durations, audio)
+    emit(f"💬 Captions: {len(words)} words of dialogue ({method} timings)")
+
+    track, music_source = None, "none"
+    if config.ELEVEN_MUSIC and el.configured():
+        try:
+            track, music_source = el.music(sb.music_mood, sum(durations) + END_CARD_S, theme=concept.title), "elevenlabs"
+        except Exception as exc:  # noqa: BLE001
+            from core.errors import friendly_error
+            warnings.append(f"ElevenLabs music unavailable: {friendly_error(exc)[:140]}")
+    if track is None:
+        track = pick_track(sb.music_mood, seed=concept.concept_id)
+        music_source = "library" if track else "none"
+    if track:
+        emit(f"🎵 Music: {music_source} {sb.music_mood} track, quiet under the dialogue")
+
+    emit("🎬 Assembly: rendering 1080×1920 story reel…")
+    total = assemble_reel(AssemblyInput(storyboard=sb, visuals=clips, durations=durations, voice_path=None,
+                                        offer=end_card_offer(concept, brand), words=words,
+                                        music_path=str(track) if track else None, native_audio=True), brand, out)
+    credits_used = None
+    if credits_before is not None:
+        after = el.credits_left()
+        credits_used = max(0, credits_before - after) if after is not None else None
+    emit(f"✅ Story reel ready: {out.name} ({total:.1f}s, {time.perf_counter() - t0:.0f}s to make)")
+    return ReelResult(concept_id=concept.concept_id, path=str(out), version=version, duration_s=round(total, 2),
+                      storyboard=sb, visuals=[clips[s.scene_no] for s in sb.scenes], voice_provider="ai video dialogue",
+                      warnings=warnings, safety_flags=reel_safety_flags(sb, brand), music_source=music_source,
+                      credits_used=credits_used)

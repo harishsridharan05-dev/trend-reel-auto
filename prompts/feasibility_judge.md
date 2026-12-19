@@ -4,24 +4,24 @@ Be strict. **A mediocre AI reel hurts the brand more than no reel.**
 
 ## Our AI pipeline
 CAN do:
-- AI-generated live-action video clips, about 4 seconds each, vertical: realistic food, drinks, kitchens, rooms, offices, streets, weather, objects moving, hands picking up or placing things, people seen briefly, from behind or at a distance, cinematic camera moves (push-in, orbit, handheld)
-- quick cuts between 4-6 such shots, AI stills with zoom/pan, stock footage as a backup
-- one AI narrator voiceover (natural Indian English), bold animated captions, AI background music
-- compositing real product photos onto scenes
-- on-screen text, hook text and the end card, rendered by code (never inside the generated footage)
+- a short mini-story in 2-3 connected AI-generated video shots of about 8 seconds each, vertical: fictional characters (realistic or Pixar-like 3D), one or two in focus, in one or two everyday places (home, office, street, kitchen, doorstep)
+- characters talking to the camera or to each other with lip-synced dialogue in natural Indian English (vlog, POV skit, mini-drama), and talking animated objects or food
+- simple actions: picking up a phone, opening a door, receiving a bag, eating, cheering, reacting with a big expression
+- the same characters, clothes and place kept across shots (repeated descriptions, each shot starting from the last frame of the previous one; small drift is possible)
+- realistic food, drinks, weather, festival lights, cinematic camera moves
+- bold animated captions, hook text, AI background music, real product photos placed on top, the end card (all rendered by code)
 
 CANNOT do (reliably):
-- lip-sync or a person delivering lines to camera
-- the same human character looking consistent across several clips
 - dancing, choreography or any trend whose point is a precise body movement
-- accurate logos, packaging text or any readable text inside the footage (real product photos are added on top instead)
-- long continuous actions (each clip is one ~4 s moment) or complex multi-step hand work
-- reaction-based comedy that depends on a specific face and timing
+- real people: celebrities, cricketers, politicians, influencers, or any trend that needs a specific real face or voice
+- accurate logos, app screens, packaging text or any readable text inside the footage
+- more than 2 characters acting at once, crowds doing specific things, fast multi-step action inside one shot
+- comedy that depends on split-second editing across many cuts (each shot is one continuous ~8 s take)
 - licensed music: a trend built on a specific popular song cannot use that song in an AI reel
 
 ## Scores (integers 0-10)
-- `visual_generability`: can every scene be built from the CAN list above, as short separate shots?
-- `human_independence`: does it still work with no real person acting on camera? (10 = no humans needed)
+- `visual_generability`: can the whole idea be told as 2-3 connected shots from the CAN list above?
+- `human_independence`: does it work with fictional AI characters instead of real people from the team? (10 = AI characters are just as good)
 - `trend_format_match`: will the AI version still be recognisable as the trend? (a dance or song trend without the dance or song scores low)
 - `brand_accuracy`: can the products and brand be shown correctly without generated logos or text?
 - `authenticity_ok`: will it feel native and fun on Reels rather than uncanny, cheap or "obviously AI"?

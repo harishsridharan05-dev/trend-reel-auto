@@ -201,9 +201,7 @@ def music(mood: str, seconds: float, theme: str = "") -> Path:
 
 # ── Video ──────────────────────────────────────────────────
 
-NO_TEXT = ("No on-screen text, captions, letters, watermarks, logos or brand names. "
-           "No recognisable real people or celebrities.")
-NEGATIVE = "text, numbers, aspect-ratio labels, captions, subtitles, watermark, logo, brand name, letters, distorted hands, extra fingers"
+from tools.clip_inbox import NEGATIVE, NO_TEXT, full_prompt  # noqa: E402  (shared prompt rules)
 
 
 def _video_flag_key() -> str:
@@ -241,7 +239,8 @@ class ClipBudget:
 
 
 def video_clip(prompt: str, reel_key: str, seconds: int | None = None, start_frame: Path | None = None,
-               avoid: set[str] | None = None, sleep: Callable[[float], None] = time.sleep) -> Path:
+               avoid: set[str] | None = None, sleep: Callable[[float], None] = time.sleep,
+               audio: bool = False) -> Path:
     """Generate one vertical clip and return the MP4 path. Cached by prompt and settings.
 
     A cached clip listed in ``avoid`` (rejected earlier) is not reused: a new take is generated.
@@ -251,10 +250,9 @@ def video_clip(prompt: str, reel_key: str, seconds: int | None = None, start_fra
         raise ElevenLabsUnavailable(reason)
     secs = seconds or config.ELEVEN_CLIP_SECONDS
     model = config.ELEVEN_VIDEO_MODEL
-    full_prompt = f"{prompt.strip()}\n\nVertical portrait framing for a phone screen. {NO_TEXT}"
-    body: dict[str, Any] = {"model_id": model, "prompt": full_prompt, "aspect_ratio": "9:16",
+    body: dict[str, Any] = {"model_id": model, "prompt": full_prompt(prompt), "aspect_ratio": "9:16",
                             "duration_secs": secs, "resolution": config.ELEVEN_VIDEO_RESOLUTION,
-                            "generate_audio": False}
+                            "generate_audio": bool(audio)}
     if model.startswith("veo"):
         body["negative_prompt"] = NEGATIVE
         body["enhance_prompt"] = True

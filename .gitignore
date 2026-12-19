@@ -28,3 +28,6 @@ venv/
 
 # Generated placeholder product cards (real photos: assets/products/<key>.png)
 assets/products/*.placeholder.png
+
+# AI clips made outside the app (big video files)
+assets/ai_clips/*.mp4

@@ -51,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Produce and self-review one AI reel.")
     p.add_argument("--concept", help="concept id, e.g. c04 (default: first AI-routed concept)")
     p.add_argument("--no-review", action="store_true", help="skip the self-review step")
+    p.add_argument("--override", action="store_true",
+                   help="produce the named --concept even if the Judge rejected it (a person's decision, logged)")
     args = p.parse_args(argv)
     config.ensure_dirs()
     client = GeminiClient()
@@ -58,7 +60,11 @@ def main(argv: list[str] | None = None) -> int:
         scout, writer, judge = plan(client)
         verdicts = judge.by_id()
         trends = {t.id: t for t in scout.trends}
-        pool = [c for c in writer.concepts if not verdicts[c.concept_id].rejected]
+        pool = [c for c in writer.concepts if not verdicts[c.concept_id].rejected
+                or (args.override and c.concept_id == args.concept)]
+        if args.override and args.concept and verdicts.get(args.concept) and verdicts[args.concept].rejected:
+            print(f"⚠️  Override: producing {args.concept} although the Judge rejected it "
+                  f"({verdicts[args.concept].ip_note or verdicts[args.concept].reason})")
         pool = [c for c in pool if c.concept_id == args.concept] if args.concept else \
                [c for c in pool if verdicts[c.concept_id].route == "ai"]
         if not pool:

@@ -80,6 +80,13 @@ ELEVEN_VIDEO_RESOLUTION = os.getenv("ELEVEN_VIDEO_RESOLUTION", "720p")
 ELEVEN_CLIP_SECONDS = int(os.getenv("ELEVEN_CLIP_SECONDS", "4"))              # Veo accepts 4, 6 or 8
 MAX_AI_CLIPS_PER_REEL = int(os.getenv("MAX_AI_CLIPS_PER_REEL", "5"))          # incl. clips regenerated after review
 ELEVEN_VIDEO_TIMEOUT_S = int(os.getenv("ELEVEN_VIDEO_TIMEOUT_S", "420"))
+
+# Reel style: "story" = one mini-story in 2-3 connected ~8 s AI shots where characters speak
+# (needs AI video: ElevenLabs Pro API, or clips dropped into assets/ai_clips/);
+# "montage" = 4-6 short scenes with a narrator. Story reels fall back to montage when clips are missing.
+REEL_STYLE = os.getenv("REEL_STYLE", "story").strip().lower()
+STORY_SHOT_SECONDS = int(os.getenv("STORY_SHOT_SECONDS", "8"))                # Veo accepts 4, 6 or 8
+MAX_STORY_SHOTS = int(os.getenv("MAX_STORY_SHOTS", "3"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 # Retry / backoff for every external call

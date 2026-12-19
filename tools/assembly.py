@@ -43,6 +43,7 @@ class AssemblyInput:
     offer: str = ""
     words: list = field(default_factory=list)          # captions.Word list for word-by-word captions
     music_path: str | None = None
+    native_audio: bool = False        # story reels: keep each AI clip's own sound (dialogue)
 
 
 def _hex(c: str) -> tuple[int, int, int]:
@@ -88,12 +89,12 @@ def ken_burns_frames(path: str, duration: float, motion: str):
     return frame
 
 
-def _scene_clip(asset: VisualAsset, duration: float, motion: str):
+def _scene_clip(asset: VisualAsset, duration: float, motion: str, keep_audio: bool = False):
     from moviepy import VideoClip, VideoFileClip, vfx
 
     if asset.kind == "video":
         try:
-            clip = VideoFileClip(asset.path, audio=False)
+            clip = VideoFileClip(asset.path, audio=keep_audio)
             s = max(W / clip.w, H / clip.h)
             clip = clip.resized(s).cropped(x_center=clip.w * s / 2, y_center=clip.h * s / 2, width=W, height=H)
             if clip.duration < duration:
@@ -115,18 +116,20 @@ def _overlay(img: Image.Image, start: float, duration: float, pos, fade: float =
     return clip.with_effects([vfx.CrossFadeIn(fade)]) if fade else clip
 
 
-def _product_layer(key: str, start: float, duration: float):
+def _product_layer(key: str, start: float, duration: float, corner: bool = False):
+    """Product photo card: centred for montage reels; small, bottom-right for story reels (faces stay clear)."""
     path = product_image(key)
     if not path:
         return None
     img = Image.open(path).convert("RGBA")
-    img.thumbnail((540, 540), Image.LANCZOS)
+    img.thumbnail((300, 300) if corner else (540, 540), Image.LANCZOS)
     # soft shadow
     shadow = Image.new("RGBA", (img.width + 40, img.height + 40), (0, 0, 0, 0))
     alpha = img.split()[-1].point(lambda a: int(a * 0.35))
     shadow.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (28, 34), alpha)
     shadow.alpha_composite(img, (0, 0))
-    return _overlay(shadow, start, duration, ((W - shadow.width) // 2, int(H * 0.36)), fade=0.18)
+    pos = (W - shadow.width - 40, int(H * 0.79)) if corner else ((W - shadow.width) // 2, int(H * 0.36))
+    return _overlay(shadow, start, duration, pos, fade=0.18)
 
 
 def _end_card(brand: BrandBrain, cta: str, offer: str):
@@ -197,9 +200,15 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
     accent = _hex(brand.brand_colors[-1]) if brand.brand_colors else (255, 50, 105)
     scene_clips = []
     for scene, dur in zip(sb.scenes, inp.durations):
-        layers = [_scene_clip(inp.visuals[scene.scene_no], dur, scene.camera_motion)]
+        base = _scene_clip(inp.visuals[scene.scene_no], dur, scene.camera_motion,
+                           keep_audio=inp.native_audio and inp.visuals[scene.scene_no].kind == "video")
+        if inp.native_audio and base.audio is None:
+            from moviepy import AudioClip
+            base = base.with_audio(AudioClip(lambda t: np.zeros((len(np.atleast_1d(t)), 2)),
+                                             duration=dur, fps=44100))
+        layers = [base]
         if scene.show_product and scene.product_image_key:
-            prod = _product_layer(scene.product_image_key, 0, dur)
+            prod = _product_layer(scene.product_image_key, 0, dur, corner=sb.style == "story")
             if prod is not None:
                 layers.append(prod)
         text = scene.on_screen_text.strip()
@@ -211,7 +220,10 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
             if dur - start >= 0.8:
                 img = text_image(text, 74, W - 160, weight="bold", stroke=6, stroke_fill=(0, 0, 0, 230))
                 layers.append(_overlay(img, start, dur - start, ("center", int(H * 0.17))))
-        scene_clips.append(CompositeVideoClip(layers, size=(W, H)).with_duration(dur))
+        comp = CompositeVideoClip(layers, size=(W, H)).with_duration(dur)
+        if inp.native_audio and base.audio is not None:
+            comp = comp.with_audio(base.audio.with_duration(dur))
+        scene_clips.append(comp)
 
     body = concatenate_videoclips(scene_clips, method="chain")
     end = _end_card(brand, sb.end_card_cta, inp.offer)
@@ -222,13 +234,16 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
     if sb.hook_text.strip():
         hook = text_image(sb.hook_text, 92, W - 140, weight="bold", fill=(255, 255, 255, 255),
                           box=(*accent, 235), pad=34)
-        top.append(_overlay(hook, 0, min(HOOK_S, body.duration), ("center", int(H * 0.36)), fade=0.1))
+        hook_y = int(H * 0.13) if sb.style == "story" else int(H * 0.36)     # story: keep faces visible
+        top.append(_overlay(hook, 0, min(HOOK_S, body.duration), ("center", hook_y), fade=0.1))
     if inp.words:
         top.extend(caption_clips(inp.words, accent, until=body.duration))
     top.append(_watermark(brand, total))
     final = CompositeVideoClip(top, size=(W, H)).with_duration(total)
 
     audio_tracks = []
+    if inp.native_audio and body.audio is not None:
+        audio_tracks.append(body.audio)
     if inp.voice_path and Path(inp.voice_path).exists():
         voice = AudioFileClip(inp.voice_path)
         audio_tracks.append(voice.subclipped(0, min(voice.duration, total)))

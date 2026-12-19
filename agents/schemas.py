@@ -232,12 +232,57 @@ class Scene(BaseModel):
     camera_motion: Literal["zoom_in", "zoom_out", "pan_left", "pan_right"]
     show_product: bool = Field(description="True to composite a product photo onto this scene")
     product_image_key: str = Field(default="", description="One of the available product keys, or empty")
+    # story reels only (filled by code from a StoryScript, never asked of the montage storyboard)
+    dialogue: str = ""                 # what the on-screen character says (spoken inside the AI clip)
+    continues_previous: bool = False   # clip starts from the last frame of the previous one
+    clip_seconds: int = 0              # length of the AI clip to generate (0 = config default)
 
 
 class Storyboard(BaseModel):
     concept_id: str
     hook_text: str = Field(description="Bold text shown over the first 2 seconds, max ~6 words")
     scenes: list[Scene] = Field(description="5-6 scenes, 15-25 seconds in total")
+    end_card_cta: str = Field(description="Short call to action for the end card, max ~6 words")
+    music_mood: Literal["upbeat", "dramatic", "chill", "funny", "festive"] = "upbeat"
+    # story reels: one continuous mini-story in 2-3 long AI shots with spoken dialogue
+    style: Literal["montage", "story"] = "montage"
+    story_format: str = ""
+    characters: str = ""
+    setting: str = ""
+
+
+# ── ④B Story reels: what Gemini writes (converted to a Storyboard with style="story") ──
+
+class StoryShot(BaseModel):
+    shot_no: int
+    beat: Literal["hook", "problem", "payoff"] = Field(description="hook = first shot (grabs attention in "
+                                                                  "the first 2 s), problem = it gets worse, "
+                                                                  "payoff = the brand solves it, punchline")
+    location: str = Field(description="Where this shot happens, a few words; reuse the same place when the "
+                                      "story stays there")
+    action: str = Field(description="What we see in ONE continuous ~8 s shot: who does what, expressions, "
+                                    "camera framing and movement. Visual only, no dialogue here")
+    speaker: str = Field(description="Which character speaks (by name from `characters`), or empty for none")
+    dialogue: str = Field(description="What that character says on camera, natural Indian English, light "
+                                      "Hinglish ok, max 16 words so it fits in the shot. Empty if no one speaks")
+    on_screen_text: str = Field(description="Optional bold text overlay, max 5 words, or empty")
+    continues_previous: bool = Field(description="True if this shot continues straight on from the previous "
+                                                 "one in the same place (it will start from its last frame)")
+    show_product: bool = Field(description="True to place a product photo card in this shot")
+    product_image_key: str = Field(default="", description="One of the available product keys, or empty")
+
+
+class StoryScript(BaseModel):
+    format: Literal["character_vlog", "pov_skit", "talking_object", "mini_drama", "cinematic_reveal"] = Field(
+        description="The reel format that best fits the trend")
+    title: str
+    characters: str = Field(description="Exact, reusable description of every character: name, age, look, "
+                                        "clothes, hair, voice. Fictional people only. Repeated in every shot")
+    setting: str = Field(description="Exact, reusable description of the main place, time of day and lighting")
+    style: str = Field(description="Visual style shared by all shots, e.g. 'handheld smartphone vlog, warm "
+                                   "natural light, realistic'")
+    hook_text: str = Field(description="Bold text over the first 2 seconds, max ~6 words")
+    shots: list[StoryShot] = Field(description="2-3 shots that tell ONE continuous story: hook → problem → payoff")
     end_card_cta: str = Field(description="Short call to action for the end card, max ~6 words")
     music_mood: Literal["upbeat", "dramatic", "chill", "funny", "festive"] = "upbeat"
 

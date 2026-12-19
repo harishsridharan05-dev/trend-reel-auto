@@ -50,6 +50,32 @@ def proportional_words(lines: list[str], line_durations: list[float], gap_s: flo
     return out
 
 
+def dialogue_words(lines: list[str], shot_durations: list[float], lead_s: float = 0.4,
+                   word_s: float = 0.36) -> list[Word]:
+    """Estimated timings for story reels: each shot's line starts shortly after the cut, at speaking pace."""
+    out, offset = [], 0.0
+    for i, (line, dur) in enumerate(zip(lines, shot_durations)):
+        n = len(line.split())
+        if n:
+            span = max(0.4, min(dur - lead_s - 0.2, n * word_s))
+            for w in proportional_words([line], [span + 0.18]):
+                out.append(Word(w.text, round(w.start + offset + lead_s, 3), round(w.end + offset + lead_s, 3), i))
+        offset += dur
+    return out
+
+
+def story_word_timings(lines: list[str], shot_durations: list[float], audio_path: str | None) -> tuple[list[Word], str]:
+    """Word timings for dialogue spoken inside AI clips: Whisper on the joined audio, else estimates."""
+    est = dialogue_words(lines, shot_durations)
+    if not audio_path or not est:
+        return est, "estimated"
+    try:
+        return align(est, whisper_words(audio_path)), "whisper"
+    except Exception as exc:  # noqa: BLE001 - captions must not stop the reel
+        log.warning("Captions: Whisper unavailable for dialogue, using estimated timings (%s)", str(exc)[:120])
+        return est, "estimated"
+
+
 @lru_cache(maxsize=1)
 def _whisper():
     from faster_whisper import WhisperModel

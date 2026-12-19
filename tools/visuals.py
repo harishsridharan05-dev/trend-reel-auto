@@ -220,6 +220,17 @@ def graphic_scene(scene: Scene, brand: BrandBrain) -> VisualAsset:
 
 # ── ElevenLabs AI video ───────────────────────────────────
 
+def inbox_clip(scene: Scene, reel_key: str, avoid: set[str] | None = None) -> VisualAsset:
+    """A clip someone made outside the app and dropped into assets/ai_clips/ (see tools/clip_inbox.py)."""
+    from tools import clip_inbox
+
+    path = clip_inbox.find(reel_key, scene, avoid) if reel_key else None
+    if not path:
+        raise ProviderUnavailable(f"no clip in the inbox yet (job {clip_inbox.job_id(reel_key, scene)})")
+    return VisualAsset(scene_no=scene.scene_no, path=str(path), kind="video", source="elevenlabs",
+                       note="AI clip from the inbox")
+
+
 def elevenlabs_video(scene: Scene, reel_key: str, avoid: set[str] | None = None) -> VisualAsset:
     from tools import elevenlabs as el
 
@@ -248,12 +259,17 @@ def get_visual(scene: Scene, brand: BrandBrain, client: GeminiClient,
         order.append("graphic")
     if scene.visual_source != "ai_video" and "elevenlabs" in order:
         order.remove("elevenlabs")
+    if scene.visual_source == "ai_video":
+        order = ["inbox"] + [p for p in order if p != "inbox"]     # free, local: always try first
+    else:
+        order = [p for p in order if p != "inbox"]
     if scene.visual_source == "ai_video" and not scene.image_prompt.strip():
         scene = scene.model_copy(update={"image_prompt": scene.video_prompt})   # still-image fallback
     if scene.visual_source == "stock" and "gemini" in order:
         order.remove("gemini")          # stock scenes: real footage first, AI image as late fallback
         order.insert(max(0, order.index("graphic")), "gemini")
     attempts: dict[str, Callable[[], VisualAsset]] = {
+        "inbox": lambda: inbox_clip(scene, reel_key, avoid),
         "elevenlabs": lambda: elevenlabs_video(scene, reel_key, avoid),
         "gemini": lambda: gemini_image(scene, client),
         "pixabay": lambda: pixabay_media(scene, want_video=scene.visual_source in ("stock", "ai_video"), avoid=avoid),
