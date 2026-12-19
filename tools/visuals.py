@@ -1,5 +1,7 @@
 """Scene visuals: try each provider in ``config.VISUAL_PROVIDERS`` order.
 
+* ``elevenlabs`` – AI video clip (only for ``ai_video`` scenes; paid, needs ELEVENLABS_API_KEY and a plan
+  that allows video through the API). A refusal is remembered for the day.
 * ``gemini``  – AI image (only for ``ai_image`` scenes); quota exhaustion is
   remembered for the day so later scenes skip it instantly.
 * ``pixabay`` – stock video (vertical preferred), then photo. Needs PIXABAY_API_KEY.
@@ -216,20 +218,45 @@ def graphic_scene(scene: Scene, brand: BrandBrain) -> VisualAsset:
     return VisualAsset(scene_no=scene.scene_no, path=str(dest), kind="image", source="graphic")
 
 
+# ── ElevenLabs AI video ───────────────────────────────────
+
+def elevenlabs_video(scene: Scene, reel_key: str, avoid: set[str] | None = None) -> VisualAsset:
+    from tools import elevenlabs as el
+
+    prompt = (scene.video_prompt or scene.image_prompt).strip()
+    if not prompt:
+        raise ProviderUnavailable("scene has no video prompt")
+    try:
+        path = el.video_clip(prompt, reel_key=reel_key, avoid=avoid)
+    except el.ElevenLabsUnavailable as exc:
+        raise ProviderUnavailable(str(exc)) from exc
+    return VisualAsset(scene_no=scene.scene_no, path=str(path), kind="video", source="elevenlabs",
+                       note=config.ELEVEN_VIDEO_MODEL)
+
+
 # ── Orchestration ─────────────────────────────────────────
 
 def get_visual(scene: Scene, brand: BrandBrain, client: GeminiClient,
-               providers: list[str] | None = None, avoid: set[str] | None = None) -> VisualAsset:
-    """Return a visual for ``scene``, trying providers in order. Never raises."""
+               providers: list[str] | None = None, avoid: set[str] | None = None,
+               reel_key: str = "") -> VisualAsset:
+    """Return a visual for ``scene``, trying providers in order. Never raises.
+
+    ElevenLabs video (paid) is only used for ``ai_video`` scenes; other scenes skip it.
+    """
     order = list(providers or config.VISUAL_PROVIDERS)
     if "graphic" not in order:
         order.append("graphic")
+    if scene.visual_source != "ai_video" and "elevenlabs" in order:
+        order.remove("elevenlabs")
+    if scene.visual_source == "ai_video" and not scene.image_prompt.strip():
+        scene = scene.model_copy(update={"image_prompt": scene.video_prompt})   # still-image fallback
     if scene.visual_source == "stock" and "gemini" in order:
         order.remove("gemini")          # stock scenes: real footage first, AI image as late fallback
         order.insert(max(0, order.index("graphic")), "gemini")
     attempts: dict[str, Callable[[], VisualAsset]] = {
+        "elevenlabs": lambda: elevenlabs_video(scene, reel_key, avoid),
         "gemini": lambda: gemini_image(scene, client),
-        "pixabay": lambda: pixabay_media(scene, want_video=scene.visual_source == "stock", avoid=avoid),
+        "pixabay": lambda: pixabay_media(scene, want_video=scene.visual_source in ("stock", "ai_video"), avoid=avoid),
         "pexels": lambda: pexels_media(scene),
         "graphic": lambda: graphic_scene(scene, brand),
     }

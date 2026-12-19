@@ -41,7 +41,7 @@ def test_clean_storyboard_enforces_rules():
               _scene(5, voiceover_line="Get 40% off with code PARTY!"), _scene(6), _scene(7)]
     sb, warnings = clean_storyboard(_sb(scenes), _concept(), load_brand())
     assert [s.scene_no for s in sb.scenes] == [1, 2, 3, 4, 5, 6] and sb.concept_id == "c04"
-    assert sb.scenes[0].duration_s == 1.5 and sb.scenes[1].duration_s == 3.5
+    assert sb.scenes[0].duration_s == 1.5 and sb.scenes[1].duration_s == 4.0
     assert sb.scenes[2].show_product and sb.scenes[2].product_image_key == "snacks-beverages"
     assert not sb.scenes[3].show_product
     assert "40%" not in sb.scenes[4].voiceover_line

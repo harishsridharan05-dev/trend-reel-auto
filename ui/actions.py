@@ -81,13 +81,18 @@ def regenerate_scene(emit: Emit, run_id: int, reel_id: int, scene_no: int, keywo
     concept = run.concept(row.concept_id)
     scenes = []
     for s in res.storyboard.scenes:
-        if s.scene_no == scene_no:
+        if s.scene_no == scene_no and s.visual_source == "ai_video":
+            hint = keywords.strip()[:160]          # a new AI clip, steered by the note if given
+            s = s.model_copy(update={"video_prompt": f"{s.video_prompt} {hint}".strip() if hint else s.video_prompt})
+        elif s.scene_no == scene_no:
             s = s.model_copy(update={"visual_source": "stock", "stock_keywords": keywords.strip()[:60] or s.stock_keywords})
         scenes.append(s)
     sb = res.storyboard.model_copy(update={"scenes": scenes})
     keep = {v.scene_no: v for v in res.visuals if v.scene_no != scene_no}
     avoid = {v.path for v in res.visuals if v.scene_no == scene_no}
     emit(f"🔁 Regenerating scene {scene_no} of '{concept.title}'…")
+    from tools import elevenlabs as el
+    el.ClipBudget.reset(concept.concept_id)     # one new clip at most: only this scene is regenerated
     client = GeminiClient()
     new = produce_reel(concept, run.trend(concept.trend_id), load_brand(), client, emit,
                        storyboard=sb, visuals=keep, avoid_media=avoid)

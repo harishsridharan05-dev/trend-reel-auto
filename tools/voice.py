@@ -1,4 +1,4 @@
-"""Voiceover: Kokoro TTS (local CPU) with automatic edge-tts fallback.
+"""Voiceover: ElevenLabs (paid, best quality, gives word timings), then Kokoro TTS (local CPU), then edge-tts.
 
 Each scene's line is synthesised separately so scene lengths can be fitted to
 the real audio. The clips are joined into one WAV with short pauses.
@@ -32,8 +32,9 @@ KOKORO_REPO = "hexgrad/Kokoro-82M"
 class VoiceTrack:
     path: str
     line_durations: list[float]       # seconds of speech per line, including the gap
-    provider: str                     # kokoro | edge | silent
+    provider: str                     # elevenlabs | kokoro | edge | silent
     warnings: list[str] = field(default_factory=list)
+    words: list[tuple[str, float, float, int]] = field(default_factory=list)   # (word, start, end, line) on this track
 
     @property
     def total(self) -> float:
@@ -79,13 +80,42 @@ def edge_tts(text: str, tmp_dir: Path) -> np.ndarray:
     return audio
 
 
-def _trim(audio: np.ndarray, thresh: float = 0.01) -> np.ndarray:
-    """Cut leading/trailing silence so pacing stays snappy."""
+def _trim_span(audio: np.ndarray, thresh: float = 0.01) -> tuple[int, int]:
+    """Sample range without leading/trailing silence."""
     idx = np.where(np.abs(audio) > thresh)[0]
     if len(idx) == 0:
-        return audio
+        return 0, len(audio)
     pad = int(0.04 * SAMPLE_RATE)
-    return audio[max(0, idx[0] - pad): idx[-1] + pad]
+    return max(0, idx[0] - pad), min(len(audio), idx[-1] + pad)
+
+
+def _trim(audio: np.ndarray, thresh: float = 0.01) -> np.ndarray:
+    """Cut leading/trailing silence so pacing stays snappy."""
+    a, b = _trim_span(audio, thresh)
+    return audio[a:b]
+
+
+def _decode_mp3(data: bytes, tmp_dir: Path) -> np.ndarray:
+    mp3 = tmp_dir / f"el_{hashlib.md5(data).hexdigest()[:12]}.mp3"
+    mp3.write_bytes(data)
+    wav = mp3.with_suffix(".wav")
+    subprocess.run([_ffmpeg(), "-y", "-loglevel", "error", "-i", str(mp3), "-ac", "1", "-ar", str(SAMPLE_RATE),
+                    str(wav)], check=True)
+    audio, _ = sf.read(wav, dtype="float32")
+    return audio
+
+
+def elevenlabs_tts(text: str, tmp_dir: Path) -> tuple[np.ndarray, list[tuple[str, float, float]]]:
+    """Audio (trimmed) and word timings relative to the trimmed audio."""
+    from tools import elevenlabs as el
+
+    data, words = el.speech(text)
+    audio = _decode_mp3(data, tmp_dir)
+    a, b = _trim_span(audio)
+    shift = a / SAMPLE_RATE
+    end = (b - a) / SAMPLE_RATE
+    timed = [(w.text, max(0.0, w.start - shift), min(end, max(0.0, w.end - shift))) for w in words]
+    return audio[a:b], timed
 
 
 def synthesize_lines(lines: list[str], out_path: Path, provider: str | None = None,
@@ -93,21 +123,31 @@ def synthesize_lines(lines: list[str], out_path: Path, provider: str | None = No
     """Voice every line, join them, write ``out_path`` (WAV). Never raises."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     first = (provider or config.VOICE_PROVIDER).lower()
-    order = [first] + [p for p in ("kokoro", "edge") if p != first]
+    order = [first] + [p for p in ("elevenlabs", "kokoro", "edge") if p != first]
+    from tools import elevenlabs as el
+    if not el.configured():
+        order = [p for p in order if p != "elevenlabs"]
     warnings: list[str] = []
     tmp_dir = config.MEDIA_CACHE_DIR / "voice"
     tmp_dir.mkdir(parents=True, exist_ok=True)
 
     for name in order:
         try:
-            clips = []
+            clips, line_words = [], []
             for line in lines:
                 text = line.strip()
                 if not text:
                     clips.append(np.zeros(int(min_line_s * SAMPLE_RATE), dtype=np.float32))
+                    line_words.append([])
+                    continue
+                if name == "elevenlabs":
+                    audio, timed = elevenlabs_tts(text, tmp_dir)
+                    clips.append(audio)
+                    line_words.append(timed)
                     continue
                 audio = kokoro_tts(text) if name == "kokoro" else edge_tts(text, tmp_dir)
                 clips.append(_trim(audio))
+                line_words.append([])
             break
         except Exception as exc:  # noqa: BLE001 - fall through to the next provider
             from core.errors import friendly_error
@@ -118,6 +158,7 @@ def synthesize_lines(lines: list[str], out_path: Path, provider: str | None = No
         name = "silent"
         warnings.append("No voice provider worked; the reel has no voiceover.")
         clips = [np.zeros(int(2.5 * SAMPLE_RATE), dtype=np.float32) for _ in lines]
+        line_words = [[] for _ in lines]
 
     gap = np.zeros(int(GAP_S * SAMPLE_RATE), dtype=np.float32)
     durations, parts = [], []
@@ -128,7 +169,11 @@ def synthesize_lines(lines: list[str], out_path: Path, provider: str | None = No
         durations.append(len(seg) / SAMPLE_RATE)
         parts.append(seg)
     audio = np.concatenate(parts) if parts else np.zeros(SAMPLE_RATE, dtype=np.float32)
+    words, t = [], 0.0
+    for i, (lw, dur) in enumerate(zip(line_words, durations)):
+        words.extend((w, round(t + s, 3), round(t + e, 3), i) for w, s, e in lw)
+        t += dur
     peak = float(np.max(np.abs(audio))) or 1.0
     sf.write(out_path, (audio / peak * 0.89).astype(np.float32), SAMPLE_RATE)
     log.info("Voiceover: %s, %.1fs", name, len(audio) / SAMPLE_RATE)
-    return VoiceTrack(path=str(out_path), line_durations=durations, provider=name, warnings=warnings)
+    return VoiceTrack(path=str(out_path), line_durations=durations, provider=name, warnings=warnings, words=words)

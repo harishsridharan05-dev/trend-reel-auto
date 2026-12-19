@@ -13,13 +13,14 @@ import config
 
 _SECRET_VARS = (
     "GEMINI_API_KEY", "YOUTUBE_API_KEY", "REDDIT_CLIENT_ID", "REDDIT_CLIENT_SECRET",
-    "PEXELS_API_KEY", "PIXABAY_API_KEY", "APIFY_TOKEN", "TELEGRAM_BOT_TOKEN",
+    "PEXELS_API_KEY", "PIXABAY_API_KEY", "APIFY_TOKEN", "TELEGRAM_BOT_TOKEN", "ELEVENLABS_API_KEY",
 )
 _KEY_PARAM = re.compile(r"(key|token|secret)=([^&\s]+)", re.IGNORECASE)
 
 
 # Google API keys (Gemini, YouTube) have a fixed shape; hide them even if they aren't in the environment.
 _GOOGLE_KEY = re.compile(r"AIza[0-9A-Za-z_\-]{35}")
+_ELEVEN_KEY = re.compile(r"\bsk_[0-9a-f]{40,}\b")
 
 
 def redact(text: str) -> str:
@@ -29,6 +30,7 @@ def redact(text: str) -> str:
         if len(val) >= 6:
             text = text.replace(val, "***")
     text = _GOOGLE_KEY.sub("***", text)
+    text = _ELEVEN_KEY.sub("***", text)
     return _KEY_PARAM.sub(r"\1=***", text)
 
 

@@ -218,9 +218,12 @@ class TeamScript(BaseModel):
 
 class Scene(BaseModel):
     scene_no: int
-    duration_s: float = Field(description="1.5-3.5 seconds (adjusted later to fit the voiceover)")
-    visual_source: Literal["ai_image", "stock"] = Field(description="ai_image for stylised/specific scenes, "
-                                                                    "stock for real-world generic footage")
+    duration_s: float = Field(description="1.5-4 seconds (adjusted later to fit the voiceover)")
+    visual_source: Literal["ai_video", "ai_image", "stock"] = Field(
+        description="ai_video for a generated live-action clip (the default for key moments), ai_image for a "
+                    "stylised still, stock for generic real-world footage")
+    video_prompt: str = Field(default="", description="For ai_video: one continuous shot, max ~4 s. Subject, "
+                              "action, setting, camera move, lighting, mood. No text, logos or real people")
     image_prompt: str = Field(description="Prompt for a vertical AI image: subject, setting, style, lighting. "
                                           "No text, no logos, no brand names, no readable labels")
     stock_keywords: str = Field(description="2-4 plain English words to search stock footage, e.g. 'kitchen chai'")
@@ -243,7 +246,7 @@ class VisualAsset(BaseModel):
     scene_no: int
     path: str
     kind: Literal["image", "video"]
-    source: str            # gemini | pixabay | pexels | graphic
+    source: str            # elevenlabs | gemini | pixabay | pexels | graphic
     note: str = ""
 
 
@@ -258,6 +261,8 @@ class ReelResult(BaseModel):
     ai_generated: bool = True
     warnings: list[str] = Field(default_factory=list)
     safety_flags: list[str] = Field(default_factory=list)   # final brand-safety check on spoken/shown text
+    music_source: str = ""                                  # elevenlabs | library | none
+    credits_used: int | None = None                         # ElevenLabs credits this version spent (if known)
 
 
 # ── ⑤ Self-Review ──────────────────────────────────────────
@@ -268,8 +273,9 @@ class ReviewIssue(BaseModel):
     fix: str = Field(description="Plain-English fix")
     action: Literal["replace_visual", "change_on_screen_text", "change_voiceover", "change_hook", "none"] = Field(
         description="What the pipeline should change automatically")
-    new_value: str = Field(default="", description="For replace_visual: 2-4 new stock search words; for text "
-                                                   "changes: the new text (short); else empty")
+    new_value: str = Field(default="", description="For replace_visual: 2-6 words describing the better shot "
+                                                   "(used as stock search words or to steer a new AI clip); for "
+                                                   "text changes: the new text (short); else empty")
 
 
 class ReviewReport(BaseModel):

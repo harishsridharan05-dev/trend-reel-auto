@@ -1,8 +1,13 @@
-"""④B AI Reel Producer: storyboard → visuals → voiceover → assembly → MP4.
+"""④B AI Reel Producer: storyboard → visuals → voiceover → music → assembly → MP4.
+
+With ElevenLabs set up, key scenes are generated AI video clips, the voiceover
+and background music come from ElevenLabs, and captions use its word timings.
+Our own code still assembles the reel, so the watermark, captions, hook text and
+end card are always exact.
 
 Every reel carries ``ai_generated = True`` and the disclaimer watermark.
-Missing keys or quotas degrade gracefully: visuals fall back to the built-in
-graphic scene, the voice falls back to edge-tts and then to silence.
+Missing keys, plans or credits degrade gracefully: video falls back to AI
+images or stock footage, the voice to Kokoro/edge-tts, music to the library.
 """
 from __future__ import annotations
 
@@ -24,7 +29,7 @@ log = get_logger(__name__)
 Emit = Callable[[str], None]
 
 MIN_SCENES, MAX_SCENES = 4, 6
-MIN_SCENE_S, MAX_SCENE_S = 1.5, 3.5
+MIN_SCENE_S, MAX_SCENE_S = 1.5, 4.0
 TARGET_TOTAL = (15.0, 25.0)
 MAX_REVIEW_RETRIES = 2
 
@@ -58,8 +63,17 @@ def clean_storyboard(sb: Storyboard, concept: ContentConcept, brand: BrandBrain)
         warnings.extend(f"removed invented offer: {g}" for g in gone)
         return soften_speed_claims(out)
 
-    scenes = []
+    scenes, ai_clips = [], 0
+    max_clips = max(0, config.MAX_AI_CLIPS_PER_REEL - 1)      # keep one clip for a fix after review
     for s in sb.scenes[:MAX_SCENES]:
+        if s.visual_source == "ai_video":
+            if not s.video_prompt.strip():
+                s = s.model_copy(update={"visual_source": "ai_image" if s.image_prompt.strip() else "stock"})
+            elif ai_clips >= max_clips:
+                warnings.append(f"scene {s.scene_no}: over the AI clip limit, using stock footage")
+                s = s.model_copy(update={"visual_source": "stock"})
+            else:
+                ai_clips += 1
         key = s.product_image_key.strip().lower()
         show = bool(s.show_product and key in keys)
         if s.show_product and not show:
@@ -132,6 +146,7 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     """
     from tools.assembly import END_CARD_S, AssemblyInput, assemble_reel
     from tools.captions import word_timings
+    from tools import elevenlabs as el
     from tools.music import pick_track
     from tools.visuals import get_visual
     from tools.voice import synthesize_lines
@@ -147,7 +162,9 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
                         f"(add real photos to {config.PRODUCTS_DIR.name}/<key>.png)")
 
     t0 = time.perf_counter()
+    credits_before = el.credits_left() if el.configured() else None
     if storyboard is None:
+        el.ClipBudget.reset(concept.concept_id)
         emit(f"🎞️ AI Reel Producer: storyboarding '{concept.title}'…")
         storyboard, sb_warn = make_storyboard(concept, trend, brand, client)
         warnings += sb_warn
@@ -158,7 +175,9 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     for s in storyboard.scenes:
         if s.scene_no in visuals:
             continue
-        v = get_visual(s, brand, client, avoid=avoid_media)
+        if s.visual_source == "ai_video":
+            emit(f"   scene {s.scene_no}: generating AI clip… (about 1-2 min)")
+        v = get_visual(s, brand, client, avoid=avoid_media, reel_key=concept.concept_id)
         visuals[s.scene_no] = v
         emit(f"   scene {s.scene_no}: {v.source} {v.kind}" + (f"  ({v.note})" if v.note else ""))
 
@@ -177,13 +196,28 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     if voice.provider != "silent":
         # timings are measured on the voice track; scenes padded beyond their line shift later lines
         offsets = _line_offsets(voice.line_durations, durations)
-        words, cap_method = word_timings(lines, voice.line_durations, voice.path)
+        if voice.words:
+            from tools.captions import Word
+            words, cap_method = [Word(t, s, e, i) for t, s, e, i in voice.words], "elevenlabs"
+        else:
+            words, cap_method = word_timings(lines, voice.line_durations, voice.path)
         words = [w.__class__(w.text, w.start + offsets[w.line], w.end + offsets[w.line], w.line) for w in words]
         emit(f"💬 Captions: {len(words)} words ({cap_method} timings)")
-    track = pick_track(storyboard.music_mood, seed=concept.concept_id)
-    if track:
-        emit(f"🎵 Music: {track.name} (ducked under the voice)")
-    else:
+    track, music_source = None, "none"
+    if config.ELEVEN_MUSIC and el.configured():
+        try:
+            track = el.music(storyboard.music_mood, sum(durations) + END_CARD_S, theme=concept.title)
+            music_source = "elevenlabs"
+            emit(f"🎵 Music: ElevenLabs {storyboard.music_mood} track (ducked under the voice)")
+        except Exception as exc:  # noqa: BLE001 - fall back to the music library
+            from core.errors import friendly_error
+            warnings.append(f"ElevenLabs music unavailable: {friendly_error(exc)[:140]}")
+    if track is None:
+        track = pick_track(storyboard.music_mood, seed=concept.concept_id)
+        if track:
+            music_source = "library"
+            emit(f"🎵 Music: {track.name} (ducked under the voice)")
+    if track is None:
         warnings.append(f"No music in {config.MUSIC_DIR.name}/ (add royalty-free tracks named by mood, "
                         f"e.g. {storyboard.music_mood}_1.mp3); reel has voice only")
 
@@ -196,13 +230,19 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
                                         music_path=str(track) if track else None), brand, out)
     if not TARGET_TOTAL[0] <= total <= TARGET_TOTAL[1] + 1:
         warnings.append(f"reel is {total:.1f}s (target {TARGET_TOTAL[0]:.0f}-{TARGET_TOTAL[1]:.0f}s)")
-    emit(f"✅ AI reel ready: {out.name} ({total:.1f}s, {time.perf_counter() - t0:.0f}s to make)")
+    credits_used = None
+    if credits_before is not None:
+        after = el.credits_left()
+        credits_used = max(0, credits_before - after) if after is not None else None
+    spent = f", {credits_used:,} ElevenLabs credits" if credits_used else ""
+    emit(f"✅ AI reel ready: {out.name} ({total:.1f}s, {time.perf_counter() - t0:.0f}s to make{spent})")
     for w in warnings:
         log.warning("AI Reel %s: %s", concept.concept_id, w)
     return ReelResult(concept_id=concept.concept_id, path=str(out), version=version, duration_s=round(total, 2),
                       storyboard=storyboard, visuals=[visuals[s.scene_no] for s in storyboard.scenes],
                       voice_provider=voice.provider, warnings=warnings,
-                      safety_flags=reel_safety_flags(storyboard, brand))
+                      safety_flags=reel_safety_flags(storyboard, brand), music_source=music_source,
+                      credits_used=credits_used)
 
 
 def _line_offsets(voice_durs: list[float], scene_durs: list[float]) -> list[float]:
@@ -276,9 +316,16 @@ def apply_fixes(sb: Storyboard, report: ReviewReport, brand: BrandBrain) -> tupl
             continue
         if issue.action == "replace_visual":
             kw = sanitize_text(val, 60) or s.stock_keywords
-            scenes[s.scene_no] = s.model_copy(update={"visual_source": "stock", "stock_keywords": kw})
+            if s.visual_source == "ai_video":
+                # regenerate the clip with the reviewer's direction (falls back to stock past the clip limit)
+                hint = sanitize_text(val, 160)
+                prompt = f"{s.video_prompt.strip()} {hint}".strip() if hint else s.video_prompt
+                scenes[s.scene_no] = s.model_copy(update={"video_prompt": prompt, "stock_keywords": kw})
+                log_.append(f"scene {s.scene_no}: new AI clip" + (f" ({hint})" if hint else ""))
+            else:
+                scenes[s.scene_no] = s.model_copy(update={"visual_source": "stock", "stock_keywords": kw})
+                log_.append(f"scene {s.scene_no}: new visual for “{kw}”")
             refresh.add(s.scene_no)
-            log_.append(f"scene {s.scene_no}: new visual for “{kw}”")
         elif issue.action == "change_on_screen_text" and val:
             scenes[s.scene_no] = s.model_copy(update={"on_screen_text": safe(val)})
             log_.append(f"scene {s.scene_no}: text → “{safe(val)}”")

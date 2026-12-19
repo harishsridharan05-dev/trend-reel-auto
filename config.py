@@ -49,6 +49,7 @@ REDDIT_USER_AGENT = os.getenv("REDDIT_USER_AGENT", "trendreel-demo/0.1")
 PEXELS_API_KEY = _key("PEXELS_API_KEY")
 PIXABAY_API_KEY = _key("PIXABAY_API_KEY")
 APIFY_TOKEN = _key("APIFY_TOKEN")
+ELEVENLABS_API_KEY = _key("ELEVENLABS_API_KEY")
 TELEGRAM_BOT_TOKEN = _key("TELEGRAM_BOT_TOKEN")
 TELEGRAM_ALLOWED_CHAT_IDS = {
     int(x) for x in os.getenv("TELEGRAM_ALLOWED_CHAT_IDS", "").split(",") if x.strip().lstrip("-").isdigit()
@@ -56,16 +57,29 @@ TELEGRAM_ALLOWED_CHAT_IDS = {
 
 # ── Behaviour ─────────────────────────────────────────────
 DEMO_CACHE = os.getenv("DEMO_CACHE", "0").strip().lower() in {"1", "true", "yes"}
-VOICE_PROVIDER = os.getenv("VOICE_PROVIDER", "kokoro")          # kokoro | edge (the other is the fallback)
+VOICE_PROVIDER = os.getenv("VOICE_PROVIDER", "elevenlabs")      # elevenlabs | kokoro | edge (others are fallbacks)
 KOKORO_VOICE = os.getenv("KOKORO_VOICE", "af_heart")
 KOKORO_LANG = os.getenv("KOKORO_LANG", "a")                       # a = American, b = British English
 EDGE_VOICE = os.getenv("EDGE_VOICE", "en-IN-NeerjaNeural")
 # Visual sources tried in order for each scene; "graphic" (built-in, no key) always works.
-VISUAL_PROVIDERS = [p.strip() for p in os.getenv("VISUAL_PROVIDERS", "gemini,pixabay,pexels,graphic").split(",")
+VISUAL_PROVIDERS = [p.strip() for p in os.getenv("VISUAL_PROVIDERS", "elevenlabs,gemini,pixabay,pexels,graphic").split(",")
                     if p.strip()]
 # AI reels rendered per full run (best judge scores first); the rest wait as "deferred" for the UI.
 # Each reel takes ~1.5 min to render (up to 3 versions with self-review), so 2 keeps a run near 10 minutes.
 MAX_AI_REELS_PER_RUN = int(os.getenv("MAX_AI_REELS_PER_RUN", "2"))
+
+# ── ElevenLabs (paid: spends credits) ─────────────────────
+ELEVENLABS_BASE_URL = os.getenv("ELEVENLABS_BASE_URL", "https://api.elevenlabs.io")
+ELEVEN_VOICE_ID = os.getenv("ELEVEN_VOICE_ID", "txr788pXFXPLmGDWSPwy")       # "Rhea", Indian English reels voice
+ELEVEN_TTS_MODEL = os.getenv("ELEVEN_TTS_MODEL", "eleven_multilingual_v2")
+ELEVEN_MUSIC = os.getenv("ELEVEN_MUSIC", "1").strip().lower() in {"1", "true", "yes"}
+ELEVEN_MUSIC_MODEL = os.getenv("ELEVEN_MUSIC_MODEL", "music_v1")
+# Video through the API needs an ElevenLabs Pro plan or above; on lower plans the producer uses stock visuals.
+ELEVEN_VIDEO_MODEL = os.getenv("ELEVEN_VIDEO_MODEL", "veo-3.1-fast-generate-001")
+ELEVEN_VIDEO_RESOLUTION = os.getenv("ELEVEN_VIDEO_RESOLUTION", "720p")
+ELEVEN_CLIP_SECONDS = int(os.getenv("ELEVEN_CLIP_SECONDS", "4"))              # Veo accepts 4, 6 or 8
+MAX_AI_CLIPS_PER_REEL = int(os.getenv("MAX_AI_CLIPS_PER_REEL", "5"))          # incl. clips regenerated after review
+ELEVEN_VIDEO_TIMEOUT_S = int(os.getenv("ELEVEN_VIDEO_TIMEOUT_S", "420"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 
 # Retry / backoff for every external call

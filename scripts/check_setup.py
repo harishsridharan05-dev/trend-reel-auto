@@ -149,13 +149,40 @@ def check_pixabay() -> Check | None:
         return Check(WARN, "Pixabay key", friendly_error(exc).replace(config.PIXABAY_API_KEY or "\0", "***"))
 
 
+def check_elevenlabs() -> Check:
+    """Plan, credits and what the plan allows. One free API call."""
+    from tools import elevenlabs as el
+
+    if not el.configured():
+        return Check(WARN, "ElevenLabs", "no ELEVENLABS_API_KEY: AI reels use free voices, music files and stock visuals",
+                     "Optional (paid): add ELEVENLABS_API_KEY for natural voice, AI music and AI video clips.")
+    try:
+        sub = el.subscription()
+    except el.ElevenLabsUnavailable as exc:
+        return Check(FAIL, "ElevenLabs", str(exc), "Create a new key at elevenlabs.io → Developers → API keys.")
+    except Exception as exc:  # noqa: BLE001
+        from core.errors import friendly_error
+        return Check(WARN, "ElevenLabs", friendly_error(exc))
+    tier = str(sub.get("tier", "?"))
+    left = int(sub.get("character_limit", 0)) - int(sub.get("character_count", 0))
+    detail = f"{tier} plan, {left:,} credits left this month"
+    if tier.lower() in {"free", "starter", "creator", "go"}:
+        return Check(WARN, "ElevenLabs", detail + "; AI video through the API needs Pro or above",
+                     "Voice and music work now; AI video clips fall back to stock footage until the plan allows it.")
+    return Check(OK, "ElevenLabs", detail + " (voice, music and AI video)")
+
+
 def check_assets() -> list[Check]:
     from core.brand import load_brand
     from tools.products import PHOTO_EXT, product_key
 
     out = []
     music = [p for p in config.MUSIC_DIR.glob("*") if p.suffix.lower() in (".mp3", ".wav", ".m4a", ".ogg")]
-    out.append(Check(OK, "Music", f"{len(music)} track(s)") if music else
+    if config.ELEVENLABS_API_KEY and config.ELEVEN_MUSIC:
+        out.append(Check(OK, "Music", "made by ElevenLabs for each reel"
+                         + (f" ({len(music)} library track(s) as backup)" if music else "")))
+    else:
+        out.append(Check(OK, "Music", f"{len(music)} track(s)") if music else
                Check(WARN, "Music", "no tracks: reels will have voice only",
                      "Add royalty-free tracks from pixabay.com/music to assets/music/, named by mood "
                      "(upbeat_1.mp3, dramatic_1.mp3, chill_1.mp3, funny_1.mp3)."))
@@ -190,6 +217,7 @@ def run(offline: bool = False) -> list[Check]:
     if not offline:
         checks += check_gemini()
         checks += [c for c in (check_youtube(), check_pixabay()) if c]
+        checks.append(check_elevenlabs())
     checks += check_assets()
     checks.append(check_demo())
     return checks

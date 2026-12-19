@@ -12,4 +12,5 @@ def temp_db(tmp_path, monkeypatch):
     import config
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(config, "RETRY_BASE_DELAY_S", 0.0)
+    monkeypatch.setattr(config, "ELEVENLABS_API_KEY", None)   # tests never spend real ElevenLabs credits
     yield tmp_path / "test.db"

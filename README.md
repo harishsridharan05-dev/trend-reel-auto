@@ -4,7 +4,7 @@
 
 TrendReel finds what is trending in India today, pairs each trend with a brand's products, and decides whether each idea can be made as an **AI-generated reel** or should be **shot by the office team**. It then makes either a finished vertical MP4 or a shoot-ready call sheet (PDF). A person approves everything; **nothing is ever posted automatically.**
 
-It runs on free tools only: the free Gemini API, YouTube, Google News/Trends, Pixabay, and open-source models on your own laptop. Cost: ₹0.
+It runs on the free Gemini API, YouTube, Google News/Trends and Pixabay. With an **ElevenLabs** key (optional, paid) the reels get an ElevenLabs voice and custom music, and AI video clips on plans that allow them through the API. Without it, everything still works on free, open-source tools at ₹0.
 
 ![Trend Radar](samples/screenshots/1_trend_radar.jpg)
 
@@ -45,6 +45,7 @@ Open `.env` in any text editor and paste each key after the `=`. Keys stay on yo
 | `REDDIT_CLIENT_ID` / `_SECRET` | Optional | https://www.reddit.com/prefs/apps → create a "script" app. |
 | `APIFY_TOKEN` | Optional | https://console.apify.com → Settings → Integrations (Instagram hashtags). |
 | `PEXELS_API_KEY` | Optional | Pexels paused new keys in 2026; only fill it in if you already have one. |
+| `ELEVENLABS_API_KEY` | Optional (paid) | https://elevenlabs.io → profile → **API Keys** → create a key with Text to Speech, Music and Video access. Voice and music work on every paid plan. **AI video through the API needs the Pro plan or higher**; on Starter the video scenes use Pixabay stock or Gemini images instead. |
 | `TELEGRAM_BOT_TOKEN` | Optional | Only for phone approvals; see [Telegram approvals](#telegram-approvals-optional). |
 
 Any optional key you leave empty is simply skipped with a warning; the app still works.
@@ -211,12 +212,13 @@ Every source is optional. A missing key or blocked site is skipped with a warnin
 
 ### AI reel visuals and voice
 
-- **Visuals**, per scene, in `VISUAL_PROVIDERS` order: Gemini image → Pixabay (`PIXABAY_API_KEY`) → Pexels (optional) → built-in brand-colour graphic (always works).
-- **Voice**: Kokoro (local CPU, needs Python 3.10–3.12; first run downloads ~330 MB from the official `hexgrad/Kokoro-82M` repo) → edge-tts (`en-IN-NeerjaNeural`, needs internet) → silent.
+- **Storyboard scene types**: `ai_video` (a 4 s live-action clip from ElevenLabs, at most `MAX_AI_CLIPS_PER_REEL` per reel), `ai_image` (Gemini still with Ken Burns motion) and `stock` (Pixabay).
+- **Visuals**, per scene, in `VISUAL_PROVIDERS` order: ElevenLabs video (only for `ai_video` scenes; Pro plan for API video) → Gemini image → Pixabay (`PIXABAY_API_KEY`) → Pexels (optional) → built-in brand-colour graphic (always works). If ElevenLabs refuses video for the plan, that is remembered for the day and later scenes skip it.
+- **Voice**: ElevenLabs (`ELEVENLABS_API_KEY`, Indian English voice "Rhea" by default, set `ELEVEN_VOICE_ID` to change; word timings come back with the audio, so captions need no Whisper) → Kokoro (local CPU, needs Python 3.10–3.12; first run downloads ~330 MB from the official `hexgrad/Kokoro-82M` repo) → edge-tts (`en-IN-NeerjaNeural`, needs internet) → silent.
 - **Product photos**: put real ones in `assets/products/<key>.png` (e.g. `snacks-beverages.png`); placeholders are generated until then.
 
 - **Captions**: faster-whisper (small, CPU, official `Systran/faster-whisper-small`) gives word timings; words are highlighted one by one in the brand pink. If Whisper isn't available, timings are estimated from each line's length.
-- **Music**: drop royalty-free tracks in `assets/music/`, named by mood: `upbeat_1.mp3`, `dramatic_1.mp3`, `chill_1.mp3`, `funny_1.mp3`. The storyboard picks a mood and the track is ducked to about 15% under the voice. No tracks → voice only, with a warning.
+- **Music**: with an ElevenLabs key, an instrumental track is composed for each reel's mood and length (`ELEVEN_MUSIC=0` turns that off). Otherwise drop royalty-free tracks in `assets/music/`, named by mood: `upbeat_1.mp3`, `dramatic_1.mp3`, `chill_1.mp3`, `funny_1.mp3`. The storyboard picks a mood and the track is ducked to about 15% under the voice. No tracks → voice only, with a warning.
 - **Product cut-outs**: real product photos get their background removed once with BRIA RMBG-1.4 (official `briaai/RMBG-1.4` ONNX weights, run with onnxruntime) and cached in `cache/media/cutouts/`. Its licence allows non-commercial use, which fits an internal demo; review it before any commercial use. Photos that already have transparency are used as they are, and a simple colour-key cut-out is the fallback.
 - **Self-review**: each MP4 is uploaded to Gemini, which returns a JSON critique (hook, product, captions, pacing, tone, third-party logos, quality 0–10, per-scene fixes). A reel passes only if the reviewer passes it, quality ≥ 6 and no other company's branding is visible. Failing reels get the named scenes fixed and re-rendered, at most 2 retries; still failing → a team call sheet is written instead, with the reason. Every attempt and report is stored in `ai_reels`.
 - Pixabay results are only used when their tags share a word with the scene's keywords, because its video search often returns unrelated clips.
@@ -240,7 +242,8 @@ If every source is down, trends come from the model's general knowledge and are 
 | `agents/team_script_agent.py` | ④A Call sheets: hook, shot list, cast from the roster, props, royalty-free audio, caption/hashtags (Flash-Lite), don'ts, AI alternative |
 | `tools/pdf.py` | Branded call-sheet PDF (bundled Poppins font, OFL) |
 | `agents/ai_reel_agent.py` | ④B Storyboard → visuals → voice → assembly; `ai_generated = true` |
-| `tools/visuals.py`, `tools/voice.py`, `tools/assembly.py` | Visual fallback chain, Kokoro/edge-tts voice, MoviePy render with watermark and end card |
+| `tools/visuals.py`, `tools/voice.py`, `tools/assembly.py` | Visual fallback chain, ElevenLabs/Kokoro/edge-tts voice, MoviePy render with watermark and end card |
+| `tools/elevenlabs.py` | ElevenLabs client: voice with word timings, music, AI video clips with a per-reel clip budget, all cached |
 | `tools/captions.py`, `tools/music.py`, `tools/cutout.py` | Word-timed captions, mood-picked ducked music, product background removal |
 | `tools/review.py` | ⑤ Gemini video self-review and the pass rule |
 | `app.py`, `ui/` | Streamlit UI: `ui/data.py` (DB reads/updates), `ui/actions.py` (button jobs), `ui/jobs.py` (background threads), `ui/screens/` (one file per screen) |

@@ -97,7 +97,10 @@ def _scene_clip(asset: VisualAsset, duration: float, motion: str):
             s = max(W / clip.w, H / clip.h)
             clip = clip.resized(s).cropped(x_center=clip.w * s / 2, y_center=clip.h * s / 2, width=W, height=H)
             if clip.duration < duration:
-                clip = clip.with_effects([vfx.Loop(duration=duration)])
+                ratio = clip.duration / duration
+                # slightly longer than the clip: slow it down (looks natural); much longer: loop it
+                clip = (clip.with_effects([vfx.MultiplySpeed(ratio)]) if ratio >= 0.6
+                        else clip.with_effects([vfx.Loop(duration=duration)]))
             start = 0.0 if clip.duration <= duration + 1 else min(1.0, clip.duration - duration)
             return clip.subclipped(start, start + duration)
         except Exception as exc:  # noqa: BLE001 - unreadable video → still frame from first frame not possible; fail up
