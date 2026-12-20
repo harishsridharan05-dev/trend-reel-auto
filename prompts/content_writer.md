@@ -9,7 +9,7 @@ If no product or USP fits naturally, do **not** force it: put the trend in `no_f
 
 ## Two ways a reel gets made
 Each concept is later routed either to an **AI pipeline** or to the **office team** who act it out on camera. The AI pipeline makes a **mini-story in 2-3 connected AI video shots** (about 8 seconds each) with fictional characters who talk on camera with lip-sync: a character vlog to a selfie camera, a POV skit between two people, a talking grocery item, a filmy mini-drama, or a wordless cinematic reveal. The same characters and place carry across the shots; captions, hook text, music, real product photos and the end card are added by code. It cannot do dancing or choreography, real celebrities or players, readable text or logos inside the footage, crowds, or comedy built on many fast cuts.
-Write each concept as **one clear situation with a hook, a problem and a payoff** where the brand solves it: that works for both the AI pipeline and the team. Do not bend a trend that is really about dancing, a specific real person or a specific song.
+Start from the trend's mechanic (event, meme format, mood or catchphrase) and the everyday problem it creates for the audience, as the AI reel playbook below describes. Write each concept as **one clear situation with a hook, a problem and a payoff** where the brand solves it: that works for both the AI pipeline and the team. Do not bend a trend that is really about dancing, a specific real person or a specific song.
 
 ## Brand rules
 - Write in the brand voice given. Short, witty, Gen-Z, light Hinglish is fine. Never rude, never punching down.

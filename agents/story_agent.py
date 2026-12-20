@@ -18,11 +18,16 @@ from tools.products import product_keys
 from tools.safety import match_no_go, sanitize_text, soften_speed_claims, strip_invented_offers, wrap_untrusted
 
 MIN_SHOTS = 2
-MAX_DIALOGUE_WORDS = 18
+MAX_DIALOGUE_WORDS = 17
 
 
 class StoryError(RuntimeError):
     """The story script could not be made usable."""
+
+
+def story_system_prompt() -> str:
+    """The writer-director's task and rules, plus the shared AI reel playbook (the craft knowledge)."""
+    return load_prompt("story_script") + "\n\n" + load_prompt("reel_playbook")
 
 
 def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: BrandBrain) -> str:
@@ -50,18 +55,31 @@ def _trim_words(text: str, n: int) -> str:
 
 
 def shot_prompt(script_characters: str, setting: str, style: str, location: str, action: str,
-                speaker: str, dialogue: str) -> str:
-    """The full video prompt for one shot. Repeats the character and setting text for continuity."""
+                speaker: str, dialogue: str, delivery: str = "", sound: str = "",
+                continues: bool = False, last: bool = False) -> str:
+    """The full video prompt for one shot.
+
+    Repeats the character and setting text (continuity), says how the line is delivered and what the
+    scene sounds like, and pins the timing so the clip has no dead air: the line starts at the first
+    frame and ends by about second 6, followed by a short reaction.
+    """
     parts = [f"{style.strip().rstrip('.')}." if style.strip() else "",
              f"Characters: {script_characters.strip()}",
              f"Setting: {setting.strip()}" + (f" Location in this shot: {location.strip()}." if location.strip() else ""),
-             f"Action: {action.strip()}"]
+             ("Continues directly from the previous shot: same people, clothes, positions and light at the first "
+              "frame. " if continues else "") + f"Action: {action.strip()}"]
     if dialogue.strip():
         who = speaker.strip() or "The character"
-        parts.append(f'{who} says, in natural Indian English: "{dialogue.strip()}"')
-        parts.append("Natural lip-sync and room sound, no background music, no subtitles.")
+        how = f", {delivery.strip().rstrip('.')}," if delivery.strip() else ""
+        parts.append(f'{who} says{how} in natural Indian English: "{dialogue.strip()}"')
+        parts.append(f"Timing: the shot opens mid-moment and {who} starts speaking within the first half second, "
+                     "with no pause before the line; the line is finished by about second 6, then "
+                     + ("a big, clear reaction to end the reel." if last else "a brief natural reaction."))
+        parts.append(f"Sound: lip-synced dialogue{'; ' + sound.strip().rstrip('.') if sound.strip() else ' and natural room sound'}"
+                     ". No background music, no subtitles.")
     else:
-        parts.append("No dialogue; natural ambient sound only, no background music.")
+        parts.append(f"Sound: {sound.strip().rstrip('.') if sound.strip() else 'natural ambient sound'}; "
+                     "no dialogue, no background music.")
     return "\n".join(p for p in parts if p)
 
 
@@ -87,7 +105,10 @@ def clean_story(script: StoryScript, concept: ContentConcept, brand: BrandBrain)
         key = sh.product_image_key.strip().lower()
         show = bool(sh.show_product and key in keys)
         n = len(scenes) + 1
-        prompt = shot_prompt(characters, setting, style, safe(sh.location, 120), action, sh.speaker, dialogue)
+        is_last = sh is script.shots[:config.MAX_STORY_SHOTS][-1]
+        prompt = shot_prompt(characters, setting, style, safe(sh.location, 120), action, sh.speaker, dialogue,
+                             delivery=sanitize_text(sh.delivery, 80), sound=sanitize_text(sh.sound, 120),
+                             continues=bool(sh.continues_previous and n > 1), last=is_last)
         scenes.append(Scene(
             scene_no=n, duration_s=float(config.STORY_SHOT_SECONDS), visual_source="ai_video",
             video_prompt=prompt, image_prompt=f"{style}. {characters}. {setting}. {action}"[:600],
@@ -106,5 +127,5 @@ def clean_story(script: StoryScript, concept: ContentConcept, brand: BrandBrain)
 def make_story(concept: ContentConcept, trend: Trend | None, brand: BrandBrain,
                client: GeminiClient) -> tuple[Storyboard, list[str]]:
     r = client.generate_structured(StoryScript, build_story_prompt(concept, trend, brand),
-                                   system=load_prompt("story_script"), temperature=0.8, cache_namespace="story")
+                                   system=story_system_prompt(), temperature=0.8, cache_namespace="story")
     return clean_story(r.data, concept, brand)

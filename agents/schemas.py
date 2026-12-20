@@ -264,7 +264,12 @@ class StoryShot(BaseModel):
                                     "camera framing and movement. Visual only, no dialogue here")
     speaker: str = Field(description="Which character speaks (by name from `characters`), or empty for none")
     dialogue: str = Field(description="What that character says on camera, natural Indian English, light "
-                                      "Hinglish ok, max 16 words so it fits in the shot. Empty if no one speaks")
+                                      "Hinglish ok, 10-15 words (about 4-5 seconds), starting as the shot "
+                                      "starts. Empty if no one speaks")
+    delivery: str = Field(default="", description="How the line is said: emotion and pace, e.g. 'panicked "
+                                                  "and fast', 'smug, slow, to camera'. Empty if no dialogue")
+    sound: str = Field(default="", description="Scene sound in this shot (no music): e.g. 'TV commentary "
+                                               "murmur and crowd', 'rain on the window', 'doorbell'")
     on_screen_text: str = Field(description="Optional bold text overlay, max 5 words, or empty")
     continues_previous: bool = Field(description="True if this shot continues straight on from the previous "
                                                  "one in the same place (it will start from its last frame)")
@@ -276,8 +281,11 @@ class StoryScript(BaseModel):
     format: Literal["character_vlog", "pov_skit", "talking_object", "mini_drama", "cinematic_reveal"] = Field(
         description="The reel format that best fits the trend")
     title: str
+    trend_hook: str = Field(default="", description="How a viewer recognises the trend in the first 2 "
+                                                    "seconds (what they see and hear)")
     characters: str = Field(description="Exact, reusable description of every character: name, age, look, "
-                                        "clothes, hair, voice. Fictional people only. Repeated in every shot")
+                                        "plain clothes, hair, voice (pitch, energy, accent). Fictional people "
+                                        "only. Repeated in every shot")
     setting: str = Field(description="Exact, reusable description of the main place, time of day and lighting")
     style: str = Field(description="Visual style shared by all shots, e.g. 'handheld smartphone vlog, warm "
                                    "natural light, realistic'")

@@ -512,24 +512,26 @@ def story_clips(concept_id: str, sb: Storyboard, visuals: dict[int, VisualAsset]
     return clips, missing, jobs_path
 
 
-def _clip_audio_track(clips: list[str], durations: list[float], out: Path) -> str | None:
-    """Join the clips' own audio into one WAV (for caption timing)."""
+def _clip_audio_track(clips: list[str], durations: list[float], out: Path,
+                      offsets: list[float] | None = None) -> str | None:
+    """Join the clips' own audio (each from its trim offset) into one WAV, for caption timing."""
     import numpy as np
     import soundfile as sf
     from moviepy import VideoFileClip
 
     sr, parts = 16_000, []
-    for path, dur in zip(clips, durations):
+    for i, (path, dur) in enumerate(zip(clips, durations)):
         v = VideoFileClip(path)
         try:
             n = int(dur * sr)
+            skip = int((offsets[i] if offsets else 0.0) * sr)
             if v.audio is None:
                 parts.append(np.zeros(n, dtype=np.float32))
                 continue
             a = v.audio.to_soundarray(fps=44_100)      # read at the native rate (low rates read badly)
             a = (a.mean(axis=1) if a.ndim == 2 else a).astype(np.float32)
             a = np.interp(np.linspace(0, len(a) - 1, int(len(a) * sr / 44_100)), np.arange(len(a)), a)
-            a = a.astype(np.float32)[:n]
+            a = a.astype(np.float32)[skip:skip + n]
             parts.append(np.pad(a, (0, max(0, n - len(a)))))
         finally:
             v.close()
@@ -549,18 +551,29 @@ def render_story(concept: ContentConcept, brand: BrandBrain, sb: Storyboard, cli
     from tools.captions import story_word_timings
     from tools.music import pick_track
 
-    durations = []
+    from tools.speech_trim import Window, clip_window
+
+    durations, offsets = [], []
+    last_no = sb.scenes[-1].scene_no
     for s in sb.scenes:
         v = VideoFileClip(clips[s.scene_no].path, audio=False)
-        durations.append(round(min(v.duration, float(s.clip_seconds or v.duration)), 3))
+        full = round(min(v.duration, float(s.clip_seconds or v.duration)), 3)
         v.close()
+        win = (clip_window(clips[s.scene_no].path, s.dialogue, full, s.scene_no == last_no,
+                           config.MEDIA_CACHE_DIR / "trim") if config.STORY_TRIM else Window(0.0, full, "full"))
+        durations.append(win.duration)
+        offsets.append(win.start)
+        if win.method != "full":
+            emit(f"✂️ Shot {s.scene_no}: kept {win.start:.1f}–{win.end:.1f}s of {full:.0f}s "
+                 f"(dead air cut, {win.method})")
     sb = sb.model_copy(update={"scenes": [s.model_copy(update={"duration_s": d}) for s, d in zip(sb.scenes, durations)]})
     version = version or next_version(concept.concept_id)
     out = config.REELS_DIR / f"{concept.concept_id}_v{version}.mp4"
 
     lines = [s.dialogue for s in sb.scenes]
     audio = _clip_audio_track([clips[s.scene_no].path for s in sb.scenes], durations,
-                              config.MEDIA_CACHE_DIR / "voice" / f"{concept.concept_id}_v{version}_dialogue.wav")
+                              config.MEDIA_CACHE_DIR / "voice" / f"{concept.concept_id}_v{version}_dialogue.wav",
+                              offsets)
     words, method = story_word_timings(lines, durations, audio)
     emit(f"💬 Captions: {len(words)} words of dialogue ({method} timings)")
 
@@ -580,7 +593,8 @@ def render_story(concept: ContentConcept, brand: BrandBrain, sb: Storyboard, cli
     emit("🎬 Assembly: rendering 1080×1920 story reel…")
     total = assemble_reel(AssemblyInput(storyboard=sb, visuals=clips, durations=durations, voice_path=None,
                                         offer=end_card_offer(concept, brand), words=words,
-                                        music_path=str(track) if track else None, native_audio=True), brand, out)
+                                        music_path=str(track) if track else None, native_audio=True,
+                                        clip_offsets={s.scene_no: o for s, o in zip(sb.scenes, offsets)}), brand, out)
     credits_used = None
     if credits_before is not None:
         after = el.credits_left()

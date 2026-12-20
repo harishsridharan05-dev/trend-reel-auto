@@ -44,6 +44,7 @@ class AssemblyInput:
     words: list = field(default_factory=list)          # captions.Word list for word-by-word captions
     music_path: str | None = None
     native_audio: bool = False        # story reels: keep each AI clip's own sound (dialogue)
+    clip_offsets: dict = field(default_factory=dict)   # scene_no → second to start the clip at (speech trim)
 
 
 def _hex(c: str) -> tuple[int, int, int]:
@@ -89,7 +90,8 @@ def ken_burns_frames(path: str, duration: float, motion: str):
     return frame
 
 
-def _scene_clip(asset: VisualAsset, duration: float, motion: str, keep_audio: bool = False):
+def _scene_clip(asset: VisualAsset, duration: float, motion: str, keep_audio: bool = False,
+                offset: float | None = None):
     from moviepy import VideoClip, VideoFileClip, vfx
 
     if asset.kind == "video":
@@ -102,8 +104,15 @@ def _scene_clip(asset: VisualAsset, duration: float, motion: str, keep_audio: bo
                 # slightly longer than the clip: slow it down (looks natural); much longer: loop it
                 clip = (clip.with_effects([vfx.MultiplySpeed(ratio)]) if ratio >= 0.6
                         else clip.with_effects([vfx.Loop(duration=duration)]))
-            start = 0.0 if clip.duration <= duration + 1 else min(1.0, clip.duration - duration)
-            return clip.subclipped(start, start + duration)
+            if offset is not None:        # story reels: exact cut chosen around the spoken line
+                start = max(0.0, min(offset, clip.duration - duration))
+            else:
+                start = 0.0 if clip.duration <= duration + 1 else min(1.0, clip.duration - duration)
+            clip = clip.subclipped(start, start + duration)
+            if keep_audio and clip.audio is not None:
+                from moviepy import afx     # tiny fades so hard cuts between shots don't click
+                clip = clip.with_audio(clip.audio.with_effects([afx.AudioFadeIn(0.03), afx.AudioFadeOut(0.05)]))
+            return clip
         except Exception as exc:  # noqa: BLE001 - unreadable video → still frame from first frame not possible; fail up
             raise RuntimeError(f"could not read video for scene {asset.scene_no}: {exc}") from exc
     return VideoClip(ken_burns_frames(asset.path, duration, motion), duration=duration)
@@ -201,7 +210,8 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
     scene_clips = []
     for scene, dur in zip(sb.scenes, inp.durations):
         base = _scene_clip(inp.visuals[scene.scene_no], dur, scene.camera_motion,
-                           keep_audio=inp.native_audio and inp.visuals[scene.scene_no].kind == "video")
+                           keep_audio=inp.native_audio and inp.visuals[scene.scene_no].kind == "video",
+                           offset=inp.clip_offsets.get(scene.scene_no))
         if inp.native_audio and base.audio is None:
             from moviepy import AudioClip
             base = base.with_audio(AudioClip(lambda t: np.zeros((len(np.atleast_1d(t)), 2)),

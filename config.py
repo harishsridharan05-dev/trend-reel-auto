@@ -86,6 +86,7 @@ ELEVEN_VIDEO_TIMEOUT_S = int(os.getenv("ELEVEN_VIDEO_TIMEOUT_S", "420"))
 # "montage" = 4-6 short scenes with a narrator. Story reels fall back to montage when clips are missing.
 REEL_STYLE = os.getenv("REEL_STYLE", "story").strip().lower()
 STORY_SHOT_SECONDS = int(os.getenv("STORY_SHOT_SECONDS", "8"))                # Veo accepts 4, 6 or 8
+STORY_TRIM = os.getenv("STORY_TRIM", "1").strip().lower() not in ("0", "false", "no", "off")   # cut dead air around each line
 MAX_STORY_SHOTS = int(os.getenv("MAX_STORY_SHOTS", "3"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 

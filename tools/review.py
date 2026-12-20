@@ -25,11 +25,14 @@ UPLOAD_TIMEOUT_S = 120
 
 
 def storyboard_block(sb: Storyboard) -> str:
-    t, lines = 0.0, [f"hook (0.0-2.0s): {sanitize_text(sb.hook_text, 80)}"]
+    t, lines = 0.0, [f"style: {sb.style}" + (f" ({sb.story_format}); characters: {sanitize_text(sb.characters, 300)}"
+                                              if sb.style == "story" else ""),
+                     f"hook (0.0-2.0s): {sanitize_text(sb.hook_text, 80)}"]
     for s in sb.scenes:
         lines.append(json.dumps({"scene_no": s.scene_no, "time": f"{t:.1f}-{t + s.duration_s:.1f}s",
                                  "visual": sanitize_text(s.image_prompt or s.stock_keywords, 160),
                                  "voiceover": sanitize_text(s.voiceover_line, 120),
+                                 "dialogue": sanitize_text(s.dialogue, 120) or None,
                                  "on_screen_text": sanitize_text(s.on_screen_text, 60),
                                  "product": s.product_image_key or None}, ensure_ascii=False))
         t += s.duration_s

@@ -11,6 +11,13 @@ Check:
 - `third_party_branding_visible`: any other company's logo, label or readable brand name visible in a frame (e.g. soda bottle labels). The brand's own name in plain text and the small "Concept demo · Not affiliated" watermark are fine.
 - `restricted_content_visible`: alcohol (wine glasses, beer bottles, cocktails), cigarettes or vapes, weapons, or gambling visible in any frame. A grocery brand must never appear to promote these; use `replace_visual` for that scene.
 - `visual_quality` 0-10: sharpness, relevance, no AI artefacts (warped hands, garbled text).
+- **Story reels** (the storyboard says `style: story`) are judged as one story, not a slideshow:
+  - the trend is recognisable in the first 2 seconds and the story runs hook → problem → payoff;
+  - the same characters (face, hair, clothes) and place in every shot; a different-looking person is a serious problem (`replace_visual` for that scene);
+  - each character's line is clearly audible and lip-synced; mumbled, cut-off or missing dialogue is a serious problem;
+  - no dead air: a pause of more than about 1 second before a line, or a long silent hold after it, fails `pacing_ok` (`none` action, name the scene);
+  - the cut between shots doesn't jump (people suddenly in different positions or clothes);
+  - the payoff lands: a clear reaction at the end, and the product solves the problem rather than being tacked on.
 - Names, numbers, crests or team emblems on clothing count as third-party branding / IP risk: add a `replace_visual` issue for that scene.
 - Stray text or numbers baked into the footage itself (e.g. "9/16" in a corner of an AI clip, random letters on signs) are AI artefacts: add a `replace_visual` issue for that scene.
 

@@ -130,7 +130,7 @@ def write_concepts(trends: list[Trend], brand: BrandBrain | None = None, client:
         emit("✍️ Content Writer: no trends to write for")
         return WriterResult()
     emit(f"✍️ Content Writer: pairing {len(trends)} trends with {brand.company} products…")
-    r = client.generate_structured(WriterOutput, build_prompt(brand, trends), system=load_prompt("content_writer"),
+    r = client.generate_structured(WriterOutput, build_prompt(brand, trends), system=load_prompt("content_writer") + "\n\n" + load_prompt("reel_playbook"),
                                    temperature=0.8, cache_namespace="content_writer")
     res = postprocess(r.data, trends, brand)
     emit(f"✍️ Content Writer: {len(res.concepts)} concepts, {len(res.no_fit)} trends with no natural fit")
