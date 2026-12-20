@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -75,6 +76,10 @@ def brand_context(brand: BrandBrain) -> str:
     parts.append(f"No-go topics: {', '.join(brand.no_go_topics)}")
     if brand.competitors:
         parts.append(f"Never name these competitors: {', '.join(brand.competitors)}")
+    if brand.website or brand.social_handles:
+        tag = re.sub(r"[^a-z0-9]", "", brand.company.lower())
+        parts.append("Official links (spell them exactly; brand hashtag #" + tag + "): "
+                     + ", ".join([brand.website, *brand.social_handles]).strip(", "))
     return "\n\n".join(parts)
 
 
