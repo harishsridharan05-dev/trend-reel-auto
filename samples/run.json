@@ -1,0 +1,336 @@
+{
+ "source_run": 12,
+ "started_at": "2026-12-12T17:34:50",
+ "summary": {
+  "trends": 12,
+  "trends_rejected": 2,
+  "no_fit": 5,
+  "concepts": 7,
+  "routed_ai": 4,
+  "routed_team": 3,
+  "rejected_ip": 0,
+  "ai_reels_ready": 2,
+  "ai_fallbacks": 0,
+  "deferred": [
+   "c01",
+   "c07"
+  ],
+  "team_scripts": 3,
+  "reels": {
+   "c04": "samples/reels/c04_v9.mp4",
+   "c06": "samples/reels/c06_v2.mp4"
+  },
+  "pdfs": {
+   "c02": "samples/scripts/2026-12-12_c02_mass-hero-morning-chai.pdf",
+   "c03": "samples/scripts/2026-12-12_c03_the-78-second-snack-challenge.pdf",
+   "c05": "samples/scripts/2026-12-12_c05_flexing-the-60-rupee-ice-cream.pdf"
+  },
+  "errors": []
+ },
+ "log": [
+  "🔎 Trend Scout: collecting signals…",
+  "   ✓ youtube: 55 signals (cached)",
+  "   ✓ google_news: 48 signals (cached)",
+  "   ✓ google_trends: 10 signals (cached)",
+  "   – reddit: skipped: REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET not set in .env (create a free 'script' app at reddit.com/prefs/apps)",
+  "   – instagram: skipped: APIFY_TOKEN not set in .env (free token at console.apify.com)",
+  "🧠 Trend Scout: analysing signals…",
+  "🔎 Trend Scout: found 12 trends (2 rejected for safety)",
+  "🔎 Trend Scout: found 12 trends (2 rejected as unsafe)",
+  "✍️ Content Writer: pairing 12 trends with Zepto products…",
+  "✍️ Content Writer: 7 concepts, 5 trends with no natural fit",
+  "✍️ Content Writer: 7 concepts, 5 trends with no natural fit",
+  "⚖️ Feasibility Judge: scoring 7 concepts…",
+  "⚖️ Feasibility Judge: 4 → 🤖 AI reel, 3 → 🎬 team shoot",
+  "⚖️ Feasibility Judge: 4 → 🤖 AI reel, 3 → 🎬 team shoot, 0 rejected (IP)",
+  "   ⏸️ Rendering the top 2 AI reel(s) now; deferred: c01, c07 (MAX_AI_REELS_PER_RUN=2)",
+  "🤖 AI Reel Producer: 'Party Squad Assemble' [c04]",
+  "🎞️ AI Reel Producer: storyboarding 'Party Squad Assemble'…",
+  "🎞️ Storyboard: 5 scenes · hook “Guests arriving in about 10 minutes?”",
+  "🖼️ Visuals: fetching / generating…",
+  "   scene 1: pixabay image  (photo 2754149 | fell back after: gemini: Gemini image quota used up today)",
+  "   scene 2: pixabay image  (photo 435989 | fell back after: gemini: Gemini image quota used up today)",
+  "   scene 3: pixabay image  (photo 5135749 | fell back after: gemini: Gemini image quota used up today)",
+  "   scene 4: pixabay image  (photo 2430865 | fell back after: gemini: Gemini image quota used up today)",
+  "   scene 5: pixabay video  (video 126924 (540x960))",
+  "🎙️ Voiceover…",
+  "   kokoro voice, 14.1s of narration",
+  "💬 Captions: 38 words (whisper timings)",
+  "🎬 Assembly: rendering 1080×1920…",
+  "✅ AI reel ready: c04_v8.mp4 (16.7s, 97s to make)",
+  "🔍 Self-review: watching c04_v8.mp4…",
+  "   ❌ failed · quality 6/10 · 2 issue(s) · reviewer did not pass it; another company's branding is visible",
+  "   🔧 scene 3: new visual for “iced beverage cans”",
+  "   🔧 scene 5: new visual for “cozy party living room”",
+  "🎞️ Storyboard: 5 scenes · hook “Guests arriving in about 10 minutes?”",
+  "🖼️ Visuals: fetching / generating…",
+  "   scene 3: pixabay video  (video 225764 (1080x1920))",
+  "   scene 5: pixabay video  (video 3565 (1280x720))",
+  "🎙️ Voiceover…",
+  "   kokoro voice, 14.1s of narration",
+  "💬 Captions: 38 words (whisper timings)",
+  "🎬 Assembly: rendering 1080×1920…",
+  "✅ AI reel ready: c04_v9.mp4 (16.7s, 102s to make)",
+  "🔍 Self-review: watching c04_v9.mp4…",
+  "   ✅ passed · quality 6/10 · 0 issue(s)",
+  "✅ 'Party Squad Assemble' → approval queue (v9, AI label required when posting)",
+  "🤖 AI Reel Producer: 'GTA Penthouse vs Metro Kitchen' [c06]",
+  "🎞️ AI Reel Producer: storyboarding 'GTA Penthouse vs Metro Kitchen'…",
+  "🎞️ Storyboard: 5 scenes · hook “GTA Penthouse vs Metro Kitchen”",
+  "🖼️ Visuals: fetching / generating…",
+  "   scene 1: pixabay image  (photo 8260412 | fell back after: gemini: Gemini image quota used up today)",
+  "   scene 2: pixabay video  (video 105688 (2560x1440))",
+  "   scene 3: pixabay image  (photo 5796 | fell back after: gemini: Gemini image quota used up today)",
+  "   scene 4: pixabay video  (video 4315 (1280x720))",
+  "   scene 5: pixabay image  (photo 10607338 | fell back after: gemini: Gemini image quota used up today)",
+  "🎙️ Voiceover…",
+  "   kokoro voice, 12.5s of narration",
+  "💬 Captions: 36 words (whisper timings)",
+  "🎬 Assembly: rendering 1080×1920…",
+  "✅ AI reel ready: c06_v1.mp4 (15.1s, 185s to make)",
+  "🔍 Self-review: watching c06_v1.mp4…",
+  "   ✅ passed · quality 6/10 · 1 issue(s)",
+  "✅ 'GTA Penthouse vs Metro Kitchen' → approval queue (v1, AI label required when posting)",
+  "🎬 Team Script Writer: writing 3 call sheet(s)…",
+  "🎬 Team Script Writer: 3 call sheet(s) ready, 3 PDF(s)",
+  "📥 Approval queue: 5 item(s) waiting for a human (2 AI reel, 3 team brief). Nothing is posted automatically."
+ ],
+ "trends": [
+  {
+   "id": "t01",
+   "name": "Love & War Trailer & Retro Eyebrow Memes",
+   "data": "{\"id\":\"t01\",\"name\":\"Love & War Trailer & Retro Eyebrow Memes\",\"description\":\"Sanjay Leela Bhansali's upcoming movie trailer sparks massive online discussions and memes targeting Alia Bhatt's 1950s thin eyebrow look.\",\"format_or_mechanic\":\"Side-by-side reaction videos, vintage aesthetic transitions, and zoom-in reaction edits on retro styling.\",\"platform_origin\":\"YouTube\",\"audio_hint\":\"Love & War trailer audio / dramatic retro orchestral score\",\"momentum\":\"peaking\",\"urgency_hours\":36,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\",\"google_news\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t02",
+   "name": "Rajinikanth 76th Birthday Tribute",
+   "data": "{\"id\":\"t02\",\"name\":\"Rajinikanth 76th Birthday Tribute\",\"description\":\"Fans and creators across India celebrate Superstar Rajinikanth's 76th birthday on December 12 with classic dialogues and signature style recreations.\",\"format_or_mechanic\":\"Fast-paced montage of iconic slow-motion walks, sunglasses flips, and dramatic catchphrases applied to everyday quick-commerce scenarios.\",\"platform_origin\":\"Instagram Reels\",\"audio_hint\":\"Classic Rajinikanth background scores / iconic mass punch dialogues\",\"momentum\":\"peaking\",\"urgency_hours\":24,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"google_news\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t03",
+   "name": "Bihar 78-Hour Touch The Car Challenge",
+   "data": "{\"id\":\"t03\",\"name\":\"Bihar 78-Hour Touch The Car Challenge\",\"description\":\"An extreme endurance contest in Bihar where participants touch a car for over 78 hours to win it goes viral nationwide.\",\"format_or_mechanic\":\"POV edits showing extreme, unyielding dedication for minor household items or ultra-fast deliveries.\",\"platform_origin\":\"Instagram Reels\",\"audio_hint\":\"Dramatic tension soundtrack or suspenseful countdown audio\",\"momentum\":\"peaking\",\"urgency_hours\":48,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"google_news\",\"google_trends\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t04",
+   "name": "Vandalur Escaped Tiger Hunt & GenAI Memes",
+   "data": "{\"id\":\"t04\",\"name\":\"Vandalur Escaped Tiger Hunt & GenAI Memes\",\"description\":\"An escaped wild tiger tracked by drones and elephants sparks viral moment marketing and AI-generated creative memes.\",\"format_or_mechanic\":\"GenAI image and video prompts showing unexpected wild animals showing up in routine urban apartment situations.\",\"platform_origin\":\"Instagram Reels\",\"audio_hint\":\"Stealth thriller / jungle chase background score\",\"momentum\":\"peaking\",\"urgency_hours\":36,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"google_news\"]}",
+   "rejected": 1,
+   "reject_reason": "No natural product fit: Escaped wild animal tracking news and AI animal prompts do not have a natural connection to quick-commerce grocery delivery, making product integration forced."
+  },
+  {
+   "id": "t05",
+   "name": "FOMO Song - Chiranjeevi & Thaman S",
+   "data": "{\"id\":\"t05\",\"name\":\"FOMO Song - Chiranjeevi & Thaman S\",\"description\":\"The energetic song 'FOMO' from Mega Star Chiranjeevi's movie tops trending charts on YouTube India, driving dance hook trends.\",\"format_or_mechanic\":\"Short energetic hook-step dance routines paired with funny relatable captions about weekend FOMO.\",\"platform_origin\":\"YouTube Shorts\",\"audio_hint\":\"FOMO - Kaaka (Thaman S)\",\"momentum\":\"rising\",\"urgency_hours\":72,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\"]}",
+   "rejected": 1,
+   "reject_reason": "No natural product fit: Trend revolves around copyrighted film song audio and dance hook steps that commercial brand accounts cannot legally license or naturally adapt for product-first reels."
+  },
+  {
+   "id": "t06",
+   "name": "Vailiyaan de Sardaar - Marvel Avengers Track",
+   "data": "{\"id\":\"t06\",\"name\":\"Vailiyaan de Sardaar - Marvel Avengers Track\",\"description\":\"Shashwat Sachdev creates history as the first Indian composer for a Robert Downey Jr. Marvel film track 'Avengers: Doomsday'.\",\"format_or_mechanic\":\"Heroic entry transitions comparing mundane daily tasks to epic superhero assembly scenes.\",\"platform_origin\":\"YouTube\",\"audio_hint\":\"Vailiyaan de Sardaar (From Avengers: Doomsday)\",\"momentum\":\"rising\",\"urgency_hours\":96,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\",\"google_news\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t07",
+   "name": "Eetha - Joganiya Song (Shraddha Kapoor)",
+   "data": "{\"id\":\"t07\",\"name\":\"Eetha - Joganiya Song (Shraddha Kapoor)\",\"description\":\"Shraddha Kapoor's new track 'Joganiya' trends heavily across short video platforms with dance covers and aesthetic edits.\",\"format_or_mechanic\":\"Graceful dance covers, ethnic outfit reveal transitions, and expressive lip-sync reels.\",\"platform_origin\":\"YouTube Shorts\",\"audio_hint\":\"EETHA - Joganiya (Shreya Ghoshal, Ajay-Atul)\",\"momentum\":\"rising\",\"urgency_hours\":72,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\",\"google_news\"]}",
+   "rejected": 1,
+   "reject_reason": "No natural product fit: Dance cover and lip-sync trend tied to a specific commercial track where shoehorning grocery products would violate content quality standards."
+  },
+  {
+   "id": "t08",
+   "name": "60 Lakh Haryanvi Track Craze",
+   "data": "{\"id\":\"t08\",\"name\":\"60 Lakh Haryanvi Track Craze\",\"description\":\"Masoom Sharma's upbeat Haryanvi single '60 Lakh' garners over 35M views, driving swagger and comedy video formats.\",\"format_or_mechanic\":\"Slow-motion swagger walks showing exaggerated reactions to small budget flexes or funny impulse buying.\",\"platform_origin\":\"YouTube Shorts\",\"audio_hint\":\"60 Lakh (Masoom Sharma)\",\"momentum\":\"peaking\",\"urgency_hours\":48,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t09",
+   "name": "GTA 6 & Virtual Real-Estate Humor",
+   "data": "{\"id\":\"t09\",\"name\":\"GTA 6 & Virtual Real-Estate Humor\",\"description\":\"High engagement around GTA 6 gameplay clips showcasing players buying houses in-game drives relatable adulting jokes.\",\"format_or_mechanic\":\"POV reels contrasting in-game luxury house purchases with real-life small metro rental apartment struggles.\",\"platform_origin\":\"YouTube Shorts\",\"audio_hint\":\"synthwave gaming beats / original gaming audio\",\"momentum\":\"peaking\",\"urgency_hours\":72,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t10",
+   "name": "25 Years of K3G & Nostalgia Ads",
+   "data": "{\"id\":\"t10\",\"name\":\"25 Years of K3G & Nostalgia Ads\",\"description\":\"Year-end pop culture nostalgia recaps celebrate 25 years of K3G alongside retro 2000s Indian TV commercial formats.\",\"format_or_mechanic\":\"Dramatic parody of 2000s Bollywood family entry scenes and nostalgic TV ad edits.\",\"platform_origin\":\"Instagram Reels\",\"audio_hint\":\"K3G title music / nostalgic 2000s Indian ad audio\",\"momentum\":\"rising\",\"urgency_hours\":120,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"youtube\",\"google_news\"]}",
+   "rejected": 0,
+   "reject_reason": null
+  },
+  {
+   "id": "t11",
+   "name": "Mean Girls Jingle Bell Rock Dance Recreations",
+   "data": "{\"id\":\"t11\",\"name\":\"Mean Girls Jingle Bell Rock Dance Recreations\",\"description\":\"Celebrity recreations of the iconic Jingle Bell Rock holiday routine signal the official start of December festive party content.\",\"format_or_mechanic\":\"Synchronized group dance reels in red winter wear or Christmas accessories.\",\"platform_origin\":\"Instagram Reels\",\"audio_hint\":\"Jingle Bell Rock\",\"momentum\":\"rising\",\"urgency_hours\":144,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"google_news\"]}",
+   "rejected": 1,
+   "reject_reason": "No natural product fit: Group holiday dance routine based on third-party film IP (Mean Girls) offers no organic product tie-in for quick commerce."
+  },
+  {
+   "id": "t12",
+   "name": "US H-1B Wage Floor Revision Discussions",
+   "data": "{\"id\":\"t12\",\"name\":\"US H-1B Wage Floor Revision Discussions\",\"description\":\"Updates regarding US H-1B wage floor hikes trigger widespread conversation and anxiety among Indian tech professionals.\",\"format_or_mechanic\":\"Informational commentary clips and humorous corporate stress reels about working abroad.\",\"platform_origin\":\"Google News\",\"audio_hint\":\"original audio\",\"momentum\":\"rising\",\"urgency_hours\":72,\"sensitivity_flag\":false,\"sensitivity_reason\":\"\",\"sources\":[\"google_news\"]}",
+   "rejected": 1,
+   "reject_reason": "No natural product fit: Corporate visa policy discussions and work anxiety topics are sensitive for target audiences and inappropriate for quick-commerce brand commentary."
+  },
+  {
+   "id": "x01",
+   "name": "PM Modi Four-Nation Global Tour",
+   "data": "{\"id\":\"t13\",\"name\":\"PM Modi Four-Nation Global Tour\",\"description\":\"Prime Minister Narendra Modi embarks on a four-nation diplomatic tour focusing on trade deals with Canada and the EU.\",\"format_or_mechanic\":\"News coverage and political analysis snippets.\",\"platform_origin\":\"Google News\",\"audio_hint\":\"original audio\",\"momentum\":\"rising\",\"urgency_hours\":48,\"sensitivity_flag\":true,\"sensitivity_reason\":\"Involves political leadership and government diplomatic news.\",\"sources\":[\"google_news\"]}",
+   "rejected": 1,
+   "reject_reason": "Flagged sensitive: Involves political leadership and government diplomatic news."
+  },
+  {
+   "id": "x02",
+   "name": "Maharashtra Chemical Plant Industrial Incident",
+   "data": "{\"id\":\"t14\",\"name\":\"Maharashtra Chemical Plant Industrial Incident\",\"description\":\"A lethal gas leak incident at a chemical plant in Maharashtra claims five worker lives.\",\"format_or_mechanic\":\"News report clips.\",\"platform_origin\":\"Google News\",\"audio_hint\":\"original audio\",\"momentum\":\"peaking\",\"urgency_hours\":24,\"sensitivity_flag\":true,\"sensitivity_reason\":\"Tragic industrial accident resulting in deaths.\",\"sources\":[\"google_news\"]}",
+   "rejected": 1,
+   "reject_reason": "Flagged sensitive: Tragic industrial accident resulting in deaths."
+  }
+ ],
+ "concepts": [
+  {
+   "concept_id": "c01",
+   "trend_id": "t01",
+   "title": "The 1950s Retro Brow Attempt",
+   "data": "{\"concept_id\":\"c01\",\"trend_id\":\"t01\",\"title\":\"The 1950s Retro Brow Attempt\",\"one_line_pitch\":\"When trying the Love & War retro thin brow trend goes wrong, emergency beauty products arrive in about 10 minutes to fix the look.\",\"product_tie_in\":\"Personal care & beauty products (eyebrow pencils, micellar water) ordered on-demand to fix an aesthetic trend mishap.\",\"scene_outline\":[\"Hook: Text on screen reads 'Me after seeing the retro brow trend and shaving off half my eyebrow.'\",\"Pans across a tragic close-up photo of an uneven eyebrow attempt with panicked background voiceover.\",\"Screen record animation showing rapid tap-to-order for micellar water and brow pencils on Zepto.\",\"Product hero shot of beauty essentials arriving in about 10 minutes.\",\"Final beauty result photo with caption 'Saved before anyone noticed'.\"],\"tone\":\"dramatic parody\",\"target_emotion\":\"laugh\",\"offer\":\"DEMO: Flat ₹50 off on first order\"}",
+   "status": "deferred"
+  },
+  {
+   "concept_id": "c02",
+   "trend_id": "t02",
+   "title": "Mass Hero Morning Chai",
+   "data": "{\"concept_id\":\"c02\",\"trend_id\":\"t02\",\"title\":\"Mass Hero Morning Chai\",\"one_line_pitch\":\"Treating your morning milk delivery with the slow-motion mass entry of a superstar movie scene.\",\"product_tie_in\":\"Dairy & breakfast items delivered fast, turning a basic morning milk run into an iconic mass moment.\",\"scene_outline\":[\"Hook: Cinematic close-up on an empty tea pot at 7:00 AM with dramatic suspense sound effects.\",\"Text on screen: 'When chai is delayed, the hero makes an entry.'\",\"Door opens in high-contrast slow motion to reveal a Zepto bag stepping inside like a mass hero.\",\"Quick stylish cuts of pouring milk into the pot with sunglasses on indoors.\",\"Final hero frame of hot chai poured into glass with caption 'Mass entry in about 10 minutes'.\"],\"tone\":\"dramatic parody\",\"target_emotion\":\"that's so me\",\"offer\":\"DEMO: Free delivery above ₹199\"}",
+   "status": "pending_approval"
+  },
+  {
+   "concept_id": "c03",
+   "trend_id": "t03",
+   "title": "The 78-Second Snack Challenge",
+   "data": "{\"concept_id\":\"c03\",\"trend_id\":\"t03\",\"title\":\"The 78-Second Snack Challenge\",\"one_line_pitch\":\"Attempting an extreme endurance challenge of holding an unopened Zepto snack bag, which fails in seconds.\",\"product_tie_in\":\"Snacks & beverages delivered in about 10 minutes, where the joke is that resisting late-night cravings is impossible.\",\"scene_outline\":[\"Hook: Bold timer graphic displays 'Day 1 of the 78-Hour Touch The Zepto Bag Challenge'.\",\"POV shot of hands trembling while resting on top of a freshly arrived paper bag filled with chips and soda.\",\"Timer ticks from 00:01 to 00:04 seconds before hands immediately rip open the snack bag.\",\"Voiceover deadpans: 'Challenge failed. Late night cravings win every single time.'\",\"App interface shot showing late-night snack packs available in about 10 minutes.\"],\"tone\":\"deadpan\",\"target_emotion\":\"laugh\",\"offer\":\"DEMO: Flat ₹50 off on first order\"}",
+   "status": "pending_approval"
+  },
+  {
+   "concept_id": "c04",
+   "trend_id": "t06",
+   "title": "Party Squad Assemble",
+   "data": "{\"concept_id\":\"c04\",\"trend_id\":\"t06\",\"title\":\"Party Squad Assemble\",\"one_line_pitch\":\"Mundane party prep gets a superhero assembly treatment as Zepto party snacks assemble on the counter.\",\"product_tie_in\":\"Snacks, cold drinks, and ice packages assembling like superhero team members to save an empty living room host.\",\"scene_outline\":[\"Hook: On-screen text: 'Guests arriving in 15 minutes and the kitchen counter is totally empty.'\",\"Cinematic low-angle camera shot of a dark empty kitchen table as suspenseful music builds.\",\"Animated fast zooms of chips, dips, ice bags, and cola cans landing precisely into place one by one.\",\"Bold action title card overlay: 'PARTY SQUAD ASSEMBLED.'\",\"Final shot of a complete party table spread with caption 'No superpowers needed, just Zepto'.\"],\"tone\":\"dramatic parody\",\"target_emotion\":\"FOMO\",\"offer\":\"DEMO: Free delivery above ₹199\"}",
+   "status": "approved"
+  },
+  {
+   "concept_id": "c05",
+   "trend_id": "t08",
+   "title": "Flexing the 60 Rupee Ice Cream",
+   "data": "{\"concept_id\":\"c05\",\"trend_id\":\"t08\",\"title\":\"Flexing the 60 Rupee Ice Cream\",\"one_line_pitch\":\"Walking out of the kitchen with top-tier swagger after ordering a sixty-rupee tub of gourmet ice cream on Zepto.\",\"product_tie_in\":\"Café & ice cream items delivered in minutes turned into an exaggerated high-budget flex.\",\"scene_outline\":[\"Hook: High-energy beat drops with text overlay: 'Me walking through the living room after spending ₹60 like a king.'\",\"Slow-motion swagger walk down a small studio corridor wearing dark sunglasses indoors.\",\"Camera reveals the flex on a silver tray: a single scoop of chocolate tub ice cream.\",\"Voiceover boasts about getting premium treats delivered in about 10 minutes without breaking the bank.\",\"Closes on taking a bite like a boss with caption 'Big energy, micro spend'.\"],\"tone\":\"chaotic\",\"target_emotion\":\"laugh\",\"offer\":\"DEMO: Flat ₹50 off on first order\"}",
+   "status": "pending_approval"
+  },
+  {
+   "concept_id": "c06",
+   "trend_id": "t09",
+   "title": "GTA Penthouse vs Metro Kitchen",
+   "data": "{\"concept_id\":\"c06\",\"trend_id\":\"t09\",\"title\":\"GTA Penthouse vs Metro Kitchen\",\"one_line_pitch\":\"Contrasting GTA real estate pantries with tiny metro flat kitchens that use Zepto as their cloud storage.\",\"product_tie_in\":\"Groceries and home essentials delivered on-demand in 10 minutes, replacing the need for large physical storage in compact rental flats.\",\"scene_outline\":[\"Hook: Side-by-side text prompt comparing GTA luxury villa kitchens with a compact 1BHK metro kitchenette.\",\"Narrator remarks: 'In GTA you buy a 10-bedroom mansion. In real life, your pantry is the Zepto app.'\",\"Quick visual cuts showing single packs of milk, veggies, and daily essentials ordered right before cooking.\",\"On-screen graphic highlights: 'Why buy big storage when essentials arrive in about 10 minutes?'\",\"Ends on a cozy home-cooked meal ready on a small table.\"],\"tone\":\"witty\",\"target_emotion\":\"that's so me\",\"offer\":\"\"}",
+   "status": "pending_approval"
+  },
+  {
+   "concept_id": "c07",
+   "trend_id": "t10",
+   "title": "K3G Dramatic Triple Zoom",
+   "data": "{\"concept_id\":\"c07\",\"trend_id\":\"t10\",\"title\":\"K3G Dramatic Triple Zoom\",\"one_line_pitch\":\"A classic 2000s Bollywood dramatic triple-zoom reaction when unannounced guests arrive to an empty kitchen.\",\"product_tie_in\":\"Festival & party snacks delivered in about 10 minutes to avert a dramatic household hospitality crisis.\",\"scene_outline\":[\"Hook: Doorbell rings with overlay text: 'Unannounced relatives have arrived.'\",\"Dramatic 2000s Bollywood triple-camera crash zoom onto an empty biscuit container.\",\"Quick POV shot of rapid taps ordering gourmet snacks and cold drinks on Zepto.\",\"Cut to door opening minutes later, seamlessly filling snack bowls before chai is even boiled.\",\"Final frame shows a satisfied family smile with classic retro TV ad graphics.\"],\"tone\":\"dramatic parody\",\"target_emotion\":\"nostalgia\",\"offer\":\"DEMO: Free delivery above ₹199\"}",
+   "status": "deferred"
+  }
+ ],
+ "verdicts": [
+  {
+   "concept_id": "c01",
+   "route": "ai",
+   "scores": "{\"visual_generability\":9,\"human_independence\":8,\"trend_format_match\":8,\"brand_accuracy\":9,\"authenticity_ok\":8}",
+   "data": "{\"concept_id\":\"c01\",\"scores\":{\"visual_generability\":9,\"human_independence\":8,\"trend_format_match\":8,\"brand_accuracy\":9,\"authenticity_ok\":8},\"average\":8.4,\"minimum\":8,\"route\":\"ai\",\"blocking_issue\":\"none\",\"reason\":\"The concept relies on simple still images, text overlays, app screen recordings, and voiceover, which fit neatly into our AI pipeline.\",\"ai_adaptation_tip\":\"\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  },
+  {
+   "concept_id": "c02",
+   "route": "human",
+   "scores": "{\"visual_generability\":5,\"human_independence\":3,\"trend_format_match\":5,\"brand_accuracy\":8,\"authenticity_ok\":4}",
+   "data": "{\"concept_id\":\"c02\",\"scores\":{\"visual_generability\":5,\"human_independence\":3,\"trend_format_match\":5,\"brand_accuracy\":8,\"authenticity_ok\":4},\"average\":5.0,\"minimum\":3,\"route\":\"human\",\"blocking_issue\":\"human walking and pouring liquid on camera\",\"reason\":\"Generating a realistic person walking through a doorway and pouring milk while wearing sunglasses will produce uncanny AI artifacts.\",\"ai_adaptation_tip\":\"Use stock footage of boiling chai and dramatic mass-movie-style title cards with AI voiceover instead of filming a person walking and pouring milk.\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  },
+  {
+   "concept_id": "c03",
+   "route": "human",
+   "scores": "{\"visual_generability\":4,\"human_independence\":4,\"trend_format_match\":5,\"brand_accuracy\":8,\"authenticity_ok\":4}",
+   "data": "{\"concept_id\":\"c03\",\"scores\":{\"visual_generability\":4,\"human_independence\":4,\"trend_format_match\":5,\"brand_accuracy\":8,\"authenticity_ok\":4},\"average\":5.0,\"minimum\":4,\"route\":\"human\",\"blocking_issue\":\"realistic hands trembling and opening product packaging\",\"reason\":\"AI video tools struggle to render realistic hands physically interacting with objects and tearing open packaging accurately.\",\"ai_adaptation_tip\":\"Show a digital countdown timer over still shots of unopened snacks, cutting abruptly to empty packaging and crumbs with a comedic voiceover.\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  },
+  {
+   "concept_id": "c04",
+   "route": "ai",
+   "scores": "{\"visual_generability\":9,\"human_independence\":10,\"trend_format_match\":9,\"brand_accuracy\":9,\"authenticity_ok\":9}",
+   "data": "{\"concept_id\":\"c04\",\"scores\":{\"visual_generability\":9,\"human_independence\":10,\"trend_format_match\":9,\"brand_accuracy\":9,\"authenticity_ok\":9},\"average\":9.2,\"minimum\":9,\"route\":\"ai\",\"blocking_issue\":\"none\",\"reason\":\"This concept uses motion graphics, composited product shots, and bold text overlays without requiring human actors.\",\"ai_adaptation_tip\":\"\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  },
+  {
+   "concept_id": "c05",
+   "route": "human",
+   "scores": "{\"visual_generability\":4,\"human_independence\":2,\"trend_format_match\":4,\"brand_accuracy\":8,\"authenticity_ok\":3}",
+   "data": "{\"concept_id\":\"c05\",\"scores\":{\"visual_generability\":4,\"human_independence\":2,\"trend_format_match\":4,\"brand_accuracy\":8,\"authenticity_ok\":3},\"average\":4.2,\"minimum\":2,\"route\":\"human\",\"blocking_issue\":\"actor swagger walk and eating on camera\",\"reason\":\"The humor relies heavily on a real person's physical acting, swagger walk, and eating reaction, which look low-quality and uncanny in AI.\",\"ai_adaptation_tip\":\"Replace the walking actor with a dramatic slow zoom on a gourmet ice cream tub resting on a velvet pillow, paired with a boastful AI voiceover.\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  },
+  {
+   "concept_id": "c06",
+   "route": "ai",
+   "scores": "{\"visual_generability\":9,\"human_independence\":10,\"trend_format_match\":9,\"brand_accuracy\":9,\"authenticity_ok\":8}",
+   "data": "{\"concept_id\":\"c06\",\"scores\":{\"visual_generability\":9,\"human_independence\":10,\"trend_format_match\":9,\"brand_accuracy\":9,\"authenticity_ok\":8},\"average\":9.0,\"minimum\":8,\"route\":\"ai\",\"blocking_issue\":\"none\",\"reason\":\"The visual comparison relies entirely on text graphics, UI screen recordings, and stock kitchen footage, which are easily generated.\",\"ai_adaptation_tip\":\"\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  },
+  {
+   "concept_id": "c07",
+   "route": "ai",
+   "scores": "{\"visual_generability\":8,\"human_independence\":8,\"trend_format_match\":8,\"brand_accuracy\":9,\"authenticity_ok\":8}",
+   "data": "{\"concept_id\":\"c07\",\"scores\":{\"visual_generability\":8,\"human_independence\":8,\"trend_format_match\":8,\"brand_accuracy\":9,\"authenticity_ok\":8},\"average\":8.2,\"minimum\":8,\"route\":\"ai\",\"blocking_issue\":\"none\",\"reason\":\"The dramatic triple zoom on items and simple static reaction shots work very well using motion graphics and still images.\",\"ai_adaptation_tip\":\"\",\"ip_risk\":false,\"ip_note\":\"\",\"rejected\":false,\"overridden\":false}",
+   "overridden": 0
+  }
+ ],
+ "reels": [
+  {
+   "concept_id": "c04",
+   "version": 9,
+   "storyboard": "{\"concept_id\":\"c04\",\"path\":\"samples/reels/c04_v9.mp4\",\"version\":9,\"duration_s\":16.69,\"storyboard\":{\"concept_id\":\"c04\",\"hook_text\":\"Guests arriving in about 10 minutes?\",\"scenes\":[{\"scene_no\":1,\"duration_s\":3.502,\"visual_source\":\"ai_image\",\"image_prompt\":\"A lonely, completely empty wooden kitchen table top in a dimly lit modern apartment, cinematic dramatic shadows, shot from a low angle, vertical photo\",\"stock_keywords\":\"empty kitchen table\",\"voiceover_line\":\"Guests arriving in about 10 minutes, kitchen completely empty.\",\"on_screen_text\":\"GUESTS ARRIVING IN about 10 minutes\",\"camera_motion\":\"zoom_in\",\"show_product\":false,\"product_image_key\":\"\"},{\"scene_no\":2,\"duration_s\":2.309,\"visual_source\":\"ai_image\",\"image_prompt\":\"Dramatic close-up of crunchy tortilla chips and spicy salsa dip bowl lit by epic spotlight on dark stone counter, moody cinematic lighting, vertical photo\",\"stock_keywords\":\"chips dip party snack\",\"voiceover_line\":\"Cue the ultimate snack emergency squad.\",\"on_screen_text\":\"SNACK SQUAD UNLOCKED\",\"camera_motion\":\"zoom_in\",\"show_product\":true,\"product_image_key\":\"snacks-beverages\"},{\"scene_no\":3,\"duration_s\":2.798,\"visual_source\":\"stock\",\"image_prompt\":\"Frosty soda cans and sparkling iced beverages arranged heroically on a shiny kitchen counter with dramatic rim light, cinematic vertical photography\",\"stock_keywords\":\"iced beverage cans\",\"voiceover_line\":\"Cold drinks and party essentials entering the chat.\",\"on_screen_text\":\"CHILLED DRINKS REPORTING\",\"camera_motion\":\"pan_right\",\"show_product\":true,\"product_image_key\":\"festival-party-supplies\"},{\"scene_no\":4,\"duration_s\":3.052,\"visual_source\":\"ai_image\",\"image_prompt\":\"A lavish party spread on a kitchen island overflowing with colorful snacks, dips, and iced drinks, glowing warm ambient party lighting, cinematic vertical photo\",\"stock_keywords\":\"party snacks food spread\",\"voiceover_line\":\"Boom! Full party squad assembled in about 10 minutes.\",\"on_screen_text\":\"PARTY SQUAD ASSEMBLED!\",\"camera_motion\":\"zoom_out\",\"show_product\":true,\"product_image_key\":\"snacks-beverages\"},{\"scene_no\":5,\"duration_s\":2.431,\"visual_source\":\"stock\",\"image_prompt\":\"A bright stylish living room ready for a house party with warm festive lighting and snacks on the table, vertical setup\",\"stock_keywords\":\"cozy party living room\",\"voiceover_line\":\"No superpowers needed, just tap Zepto.\",\"on_screen_text\":\"DELIVERED IN MINUTES\",\"camera_motion\":\"zoom_in\",\"show_product\":false,\"product_image_key\":\"\"}],\"end_card_cta\":\"Get party snacks in minutes!\",\"music_mood\":\"dramatic\"},\"visuals\":[{\"scene_no\":1,\"path\":\"samples/thumbs/c04_v9_s1.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"photo 2754149 | fell back after: gemini: Gemini image quota used up today\"},{\"scene_no\":2,\"path\":\"samples/thumbs/c04_v9_s2.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"photo 435989 | fell back after: gemini: Gemini image quota used up today\"},{\"scene_no\":3,\"path\":\"samples/thumbs/c04_v9_s3.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"video 225764 (1080x1920)\"},{\"scene_no\":4,\"path\":\"samples/thumbs/c04_v9_s4.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"photo 2430865 | fell back after: gemini: Gemini image quota used up today\"},{\"scene_no\":5,\"path\":\"samples/thumbs/c04_v9_s5.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"video 3565 (1280x720)\"}],\"voice_provider\":\"kokoro\",\"ai_generated\":true,\"warnings\":[\"No music in music/ (add royalty-free tracks named by mood, e.g. dramatic_1.mp3); reel has voice only\"],\"safety_flags\":[]}",
+   "review_json": "{\"hook_lands_in_2s\": true, \"product_visible\": true, \"captions_readable\": true, \"pacing_ok\": true, \"brand_tone_match\": true, \"third_party_branding_visible\": false, \"visual_quality\": 6, \"issues\": [], \"pass\": true, \"summary\": \"The reel effectively hooks viewers quickly with good visual pacing and clear branding.\"}",
+   "path": "samples/reels/c04_v9.mp4"
+  },
+  {
+   "concept_id": "c06",
+   "version": 2,
+   "storyboard": "{\"concept_id\":\"c06\",\"path\":\"samples/reels/c06_v2.mp4\",\"version\":2,\"duration_s\":15.14,\"storyboard\":{\"concept_id\":\"c06\",\"hook_text\":\"GTA Penthouse vs Metro Kitchen\",\"scenes\":[{\"scene_no\":1,\"duration_s\":2.664,\"visual_source\":\"ai_image\",\"image_prompt\":\"Hyper-realistic stylized 3D scene of a massive luxury penthouse kitchen with neon cinematic ambient lighting, huge sleek marble counters and massive glass pantries\",\"stock_keywords\":\"luxury mansion kitchen\",\"voiceover_line\":\"In GTA, you own a huge penthouse pantry.\",\"on_screen_text\":\"GTA Luxury Penthouse\",\"camera_motion\":\"zoom_in\",\"show_product\":false,\"product_image_key\":\"\"},{\"scene_no\":2,\"duration_s\":3.006,\"visual_source\":\"stock\",\"image_prompt\":\"A compact 1BHK apartment kitchenette, slightly cluttered but cozy, realistic warm urban flat aesthetic\",\"stock_keywords\":\"small apartment kitchen\",\"voiceover_line\":\"In real life? Your tiny kitchen has zero storage.\",\"on_screen_text\":\"Real Life 1BHK Reality\",\"camera_motion\":\"zoom_out\",\"show_product\":false,\"product_image_key\":\"\"},{\"scene_no\":3,\"duration_s\":1.671,\"visual_source\":\"ai_image\",\"image_prompt\":\"A small tidy kitchen shelf featuring vibrant fresh green vegetables in a clean basket, bright morning sunlight\",\"stock_keywords\":\"fresh vegetables counter\",\"voiceover_line\":\"Who needs a giant fridge anyway?\",\"on_screen_text\":\"Cloud storage for groceries\",\"camera_motion\":\"pan_right\",\"show_product\":true,\"product_image_key\":\"fresh-fruits-vegetables\"},{\"scene_no\":4,\"duration_s\":2.559,\"visual_source\":\"stock\",\"image_prompt\":\"Close up of fresh milk and breakfast items placed neatly on a small wooden dining counter\",\"stock_keywords\":\"fresh milk breakfast\",\"voiceover_line\":\"Order daily essentials right before cooking!\",\"on_screen_text\":\"Delivered in about 10 minutes\",\"camera_motion\":\"zoom_in\",\"show_product\":true,\"product_image_key\":\"dairy-breakfast\"},{\"scene_no\":5,\"duration_s\":2.64,\"visual_source\":\"stock\",\"image_prompt\":\"A warm cozy home-cooked Indian meal served nicely on a compact dining table in a modern small flat\",\"stock_keywords\":\"eating home cooked meal\",\"voiceover_line\":\"Fresh food ready, zero clutter. Pure genius!\",\"on_screen_text\":\"Fresh meals, zero clutter\",\"camera_motion\":\"zoom_out\",\"show_product\":false,\"product_image_key\":\"\"}],\"end_card_cta\":\"Get essentials in about 10 minutes\",\"music_mood\":\"funny\"},\"visuals\":[{\"scene_no\":1,\"path\":\"samples/thumbs/c06_v2_s1.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"photo 8260412 | fell back after: gemini: Gemini image quota used up today\"},{\"scene_no\":2,\"path\":\"samples/thumbs/c06_v2_s2.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"video 105688 (2560x1440)\"},{\"scene_no\":3,\"path\":\"samples/thumbs/c06_v2_s3.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"photo 5796 | fell back after: gemini: Gemini image quota used up today\"},{\"scene_no\":4,\"path\":\"samples/thumbs/c06_v2_s4.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"video 4315 (1280x720)\"},{\"scene_no\":5,\"path\":\"samples/thumbs/c06_v2_s5.jpg\",\"kind\":\"image\",\"source\":\"pixabay\",\"note\":\"video 158597 (1080x2048)\"}],\"voice_provider\":\"kokoro\",\"ai_generated\":true,\"warnings\":[\"No music in music/ (add royalty-free tracks named by mood, e.g. funny_1.mp3); reel has voice only\"],\"safety_flags\":[]}",
+   "review_json": "{\"hook_lands_in_2s\": true, \"product_visible\": true, \"captions_readable\": true, \"pacing_ok\": true, \"brand_tone_match\": true, \"third_party_branding_visible\": false, \"restricted_content_visible\": false, \"visual_quality\": 7, \"issues\": [], \"pass\": true, \"summary\": \"The reel effectively uses a relatable GTA comparison to highlight quick grocery delivery for small kitchens.\"}",
+   "path": "samples/reels/c06_v2.mp4"
+  }
+ ],
+ "scripts": [
+  {
+   "concept_id": "c02",
+   "json": "{\"concept_id\":\"c02\",\"trend_id\":\"t02\",\"title\":\"Mass Hero Morning Chai\",\"one_line_pitch\":\"Treating your morning milk delivery with the slow-motion mass entry of a superstar movie scene.\",\"duration_s\":20,\"hook\":{\"first_2s\":\"Cinematic close-up of an empty tea pot on a pantry stove with dramatic lighting.\",\"on_screen_text\":\"When chai is delayed hero makes entry\"},\"shot_list\":[{\"timestamp\":\"0:00-0:02\",\"shot\":\"Close-up, handheld\",\"who\":\"Arjun\",\"action\":\"Staring dramatically at an empty tea pot with intense visual despair\",\"dialogue_or_text\":\"[When chai is delayed hero makes entry]\"},{\"timestamp\":\"0:02-0:05\",\"shot\":\"Medium shot, tripod\",\"who\":\"Karthik\",\"action\":\"Sits at desk looking completely lifeless without morning caffeine\",\"dialogue_or_text\":\"[7:00 AM: No milk, no peace]\"},{\"timestamp\":\"0:05-0:09\",\"shot\":\"Low-angle, slow-motion\",\"who\":\"Arjun\",\"action\":\"Steps into office doorway carrying a Zepto bag while flipping sunglasses onto face\",\"dialogue_or_text\":\"[Hero entry in about 10 minutes]\"},{\"timestamp\":\"0:09-0:13\",\"shot\":\"Close-up, handheld\",\"who\":\"Arjun\",\"action\":\"Dramatically snips milk pouch and pours milk into pot in slow motion\",\"dialogue_or_text\":\"Time for the mass entry.\"},{\"timestamp\":\"0:13-0:17\",\"shot\":\"Medium close-up, handheld\",\"who\":\"Karthik\",\"action\":\"Takes a sip of hot chai and slowly snaps out of deadpan state into pure joy\",\"dialogue_or_text\":\"[Instant morning revival]\"},{\"timestamp\":\"0:17-0:20\",\"shot\":\"Wide, tripod\",\"who\":\"Arjun\",\"action\":\"Clinks chai cutting glass with Karthik while hero music swell plays\",\"dialogue_or_text\":\"Get breakfast & dairy in minutes on Zepto!\"}],\"cast\":[{\"name\":\"Arjun\",\"role\":\"The Hero Chai Maker\",\"why\":\"His funny vibe and great reaction shots fit the dramatic mass hero parody perfectly.\"},{\"name\":\"Karthik\",\"role\":\"The Sleepy Teammate\",\"why\":\"His deadpan humour provides a hilarious contrast to Arjun's over-the-top drama.\"}],\"location_in_office\":\"Office pantry area\",\"props\":[\"Empty tea pot\",\"Milk packet (label turned away)\",\"Chai glasses\",\"Sunglasses\",\"Zepto paper delivery bag\"],\"audio_suggestion\":\"Upbeat cinematic orchestral action royalty-free track\",\"caption\":\"POV: Your morning chai makes a mass hero entry before you even wake up. Delivered in minutes! ☕😎\",\"hashtags\":[\"#reelsindia\",\"#massentry\",\"#morningvibes\",\"#chai\",\"#relatable\",\"#desimemez\",\"#quickdelivery\"],\"cta\":\"Tap to stock up your dairy essentials!\",\"offer\":\"DEMO: Free delivery above ₹199\",\"best_post_time\":\"Wednesday 7:30 AM IST for peak morning routine scrolling\",\"dont_do\":[\"Don't use actual copyrighted film audio tracks or background songs.\",\"Don't state a guaranteed delivery time like 10 minutes flat; always say about 10 minutes.\",\"Don't make delivery partners look ridiculous or disrespect delivery staff.\",\"Don't obscure the tea-making product visuals with excessive visual effects.\"],\"ai_alternative\":\"Use stock footage of boiling chai and dramatic mass-movie-style title cards with AI voiceover instead of filming a person walking and pouring milk.\",\"fallback_reason\":\"\",\"safety_flags\":[],\"ai_generated\":false}",
+   "pdf_path": "samples/scripts/2026-12-12_c02_mass-hero-morning-chai.pdf",
+   "fallback_reason": null
+  },
+  {
+   "concept_id": "c03",
+   "json": "{\"concept_id\":\"c03\",\"trend_id\":\"t03\",\"title\":\"The 78-Second Snack Challenge\",\"one_line_pitch\":\"Attempting an extreme endurance challenge of holding an unopened Zepto snack bag, which fails in seconds.\",\"duration_s\":18,\"hook\":{\"first_2s\":\"Karthik stands with a serious deadpan face, resting his hand on a fresh Zepto snack bag with a dramatic timer graphic.\",\"on_screen_text\":\"78-Hour Touch The Zepto Bag Challenge\"},\"shot_list\":[{\"timestamp\":\"0:00-0:02\",\"shot\":\"medium, tripod\",\"who\":\"Karthik\",\"action\":\"Karthik places his hand with absolute conviction on top of the Zepto paper bag.\",\"dialogue_or_text\":\"[78-Hour Touch The Zepto Bag Challenge]\"},{\"timestamp\":\"0:02-0:05\",\"shot\":\"close-up, handheld\",\"who\":\"Karthik\",\"action\":\"Close up of Karthik staring down at the bag intensely without blinking.\",\"dialogue_or_text\":\"\\\"Day 1. Minute 1. Pure willpower.\\\"\"},{\"timestamp\":\"0:05-0:08\",\"shot\":\"extreme close-up, handheld\",\"who\":\"none\",\"action\":\"Hand trembling on the crisp bag while the digital timer ticks from 00:01 to 00:03.\",\"dialogue_or_text\":\"[Timer: 00:03s]\"},{\"timestamp\":\"0:08-0:11\",\"shot\":\"medium, handheld\",\"who\":\"Karthik\",\"action\":\"Karthik snaps, aggressively rips the bag open, and immediately starts eating a chip.\",\"dialogue_or_text\":\"\\\"Okay impossible, late night cravings win.\\\"\"},{\"timestamp\":\"0:11-0:14\",\"shot\":\"close-up, handheld\",\"who\":\"Arjun\",\"action\":\"Arjun looks up from the stopwatch timer in absolute disappointment and disbelief.\",\"dialogue_or_text\":\"[CHALLENGE FAILED: 4 SECONDS]\"},{\"timestamp\":\"0:14-0:18\",\"shot\":\"close-up, handheld\",\"who\":\"none\",\"action\":\"Camera tilts down to show Zepto app interface displaying snack packs.\",\"dialogue_or_text\":\"[Snacks delivered in about 10 minutes on Zepto]\"}],\"cast\":[{\"name\":\"Karthik\",\"role\":\"Challenge Participant\",\"why\":\"His deadpan humor makes failing the intense challenge in under 4 seconds hilarious.\"},{\"name\":\"Arjun\",\"role\":\"Timekeeper / Referee\",\"why\":\"Great at dramatic reaction shots when the challenge immediately fails.\"}],\"location_in_office\":\"Desk bay\",\"props\":[\"Zepto delivery paper bag\",\"Pack of chips (label turned away)\",\"Can of soda\",\"Phone running a stopwatch timer app\"],\"audio_suggestion\":\"Upbeat ironic comedy lo-fi beat with a sudden stop sound effect — Pick royalty-free audio from Instagram's in-app Business audio library (Meta Sound Collection); no copyrighted or film songs.\",\"caption\":\"Longest we've ever lasted. Cravings wait for no one bestie. 😭\",\"hashtags\":[\"#snackattack\",\"#latenightcravings\",\"#relatable\",\"#genzhinduja\",\"#foodie\",\"#reels\",\"#trending\",\"#quickdelivery\"],\"cta\":\"Get your snacks now!\",\"offer\":\"DEMO: Flat ₹50 off on first order\",\"best_post_time\":\"Friday 11 PM IST during peak late-night cravings surge\",\"dont_do\":[\"Don't use copyrighted background music from the original viral trend; use generic dramatic sound effects.\",\"Don't break deadpan character during the first 5 seconds to preserve comedic timing.\",\"Don't promise fixed delivery times under 10 minutes; always use 'in about 10 minutes'.\",\"Don't show visible logos of third-party snack brands inside or outside the bag.\"],\"ai_alternative\":\"Show a digital countdown timer over still shots of unopened snacks, cutting abruptly to empty packaging and crumbs with a comedic voiceover.\",\"fallback_reason\":\"\",\"safety_flags\":[],\"ai_generated\":false}",
+   "pdf_path": "samples/scripts/2026-12-12_c03_the-78-second-snack-challenge.pdf",
+   "fallback_reason": null
+  },
+  {
+   "concept_id": "c05",
+   "json": "{\"concept_id\":\"c05\",\"trend_id\":\"t08\",\"title\":\"Flexing the 60 Rupee Ice Cream\",\"one_line_pitch\":\"Walking out of the kitchen with top-tier swagger after ordering a sixty-rupee tub of gourmet ice cream on Zepto.\",\"duration_s\":22,\"hook\":{\"first_2s\":\"Low-angle slow-mo shot of walking down office corridor wearing sunglasses indoors holding a tray.\",\"on_screen_text\":\"Walking after spending ₹60 like a king.\"},\"shot_list\":[{\"timestamp\":\"0:00-0:02\",\"shot\":\"low angle, tracking shot\",\"who\":\"Sneha\",\"action\":\"Struts down office hallway in dark sunglasses holding a silver tray.\",\"dialogue_or_text\":\"[Walking after spending ₹60 like a king.]\"},{\"timestamp\":\"0:02-0:06\",\"shot\":\"medium close-up\",\"who\":\"Sneha\",\"action\":\"Flips hair while maintaining intense royalty face toward camera.\",\"dialogue_or_text\":\"Main character energy on a micro budget.\"},{\"timestamp\":\"0:06-0:10\",\"shot\":\"close-up insert\",\"who\":\"none\",\"action\":\"Camera tilts down to show tray holding a single sixty rupee ice cream tub and spoon.\",\"dialogue_or_text\":\"-\"},{\"timestamp\":\"0:10-0:14\",\"shot\":\"medium shot, eye level\",\"who\":\"Arjun\",\"action\":\"Looks up from laptop with zero expression as Sneha passes.\",\"dialogue_or_text\":\"Is that just a 60 rupee ice cream tub?\"},{\"timestamp\":\"0:14-0:18\",\"shot\":\"close-up, high angle\",\"who\":\"Sneha\",\"action\":\"Takes a tiny bite off spoon like a gourmet food critic.\",\"dialogue_or_text\":\"Delivered in about 10 minutes. Royalty vibes only.\"},{\"timestamp\":\"0:18-0:22\",\"shot\":\"medium wide, tripod\",\"who\":\"Sneha\",\"action\":\"Holds ice cream tub up to camera like a trophy.\",\"dialogue_or_text\":\"[Big energy, micro spend]\"}],\"cast\":[{\"name\":\"Sneha\",\"role\":\"Budget Royalty\",\"why\":\"High energy and expressive visual flair fit dramatic walk and flex.\"},{\"name\":\"Arjun\",\"role\":\"Unimpressed Desk Colleague\",\"why\":\"Hilarious reaction shots ground the absurdity of the flex.\"}],\"location_in_office\":\"Office Corridor / Main Aisle\",\"props\":[\"Silver metal tray\",\"Single plain ice cream tub (label turned away)\",\"Small spoon\",\"Dark sunglasses\"],\"audio_suggestion\":\"High-energy upbeat electronic beat with heavy bass. — Pick royalty-free audio from Instagram's in-app Business audio library (Meta Sound Collection); no copyrighted or film songs.\",\"caption\":\"Big spender energy for the ultimate ice cream flex. 😎🍦\",\"hashtags\":[\"#reels\",\"#icecream\",\"#flex\",\"#humor\",\"#budgetboss\",\"#relatable\",\"#quickdelivery\",\"#zepto\"],\"cta\":\"Treat yourself to dessert delivered in minutes.\",\"offer\":\"DEMO: Flat ₹50 off on first order\",\"best_post_time\":\"Saturday at 4:00 PM IST when users are relaxing and looking for sweet afternoon treats.\",\"dont_do\":[\"Don't use popular copyrighted Haryanvi audio files without rights.\",\"Don't mock people on low budgets; keep the flex self-deprecating and fun.\",\"Don't show brand logos on ice cream tub.\",\"Don't make any health claims regarding dairy products.\"],\"ai_alternative\":\"Replace the walking actor with a dramatic slow zoom on a gourmet ice cream tub resting on a velvet pillow, paired with a boastful AI voiceover.\",\"fallback_reason\":\"\",\"safety_flags\":[],\"ai_generated\":false}",
+   "pdf_path": "samples/scripts/2026-12-12_c05_flexing-the-60-rupee-ice-cream.pdf",
+   "fallback_reason": null
+  }
+ ]
+}

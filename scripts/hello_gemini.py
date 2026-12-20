@@ -50,6 +50,14 @@ def main() -> int:
     except QuotaExhausted as e:
         print(f"⏳ {e}")
         return 2
+    except Exception as e:  # noqa: BLE001 - show a readable reason instead of a traceback
+        msg = str(e)
+        if "NOT_FOUND" in msg or "no longer available" in msg:
+            print("❌ A configured model is not available to this key. "
+                  f"Pick one from the list above and set it in config.py or .env.\n   Details: {msg[:200]}")
+        else:
+            print(f"❌ Gemini call failed: {msg[:300]}")
+        return 3
     return 0
 
 

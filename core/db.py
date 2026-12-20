@@ -181,3 +181,81 @@ def last_successful_run_id(db_path: Path | None = None) -> int | None:
     with connect(db_path) as conn:
         row = conn.execute("SELECT id FROM runs WHERE status = 'success' ORDER BY id DESC LIMIT 1").fetchone()
     return int(row["id"]) if row else None
+
+
+# ── Trends ────────────────────────────────────────────────
+
+def save_trends(run_id: int, trends: list, rejected: list, db_path: Path | None = None) -> None:
+    """Store kept trends and rejected ones (with their reason) for a run.
+
+    ``trends`` are ``Trend`` models; ``rejected`` are ``RejectedTrend`` models.
+    """
+    ts = now_iso()
+    rows = [(t.id, run_id, t.name, t.model_dump_json(), 0, None, ts) for t in trends]
+    rows += [(f"x{i:02d}", run_id, r.trend.name, r.trend.model_dump_json(), 1, r.reason, ts)
+             for i, r in enumerate(rejected, start=1)]
+    with connect(db_path) as conn:
+        conn.executemany(
+            "INSERT OR REPLACE INTO trends (id, run_id, name, data, rejected, reject_reason, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+
+
+# ── Concepts and verdicts ─────────────────────────────────
+
+def mark_no_fit(run_id: int, no_fit: list, db_path: Path | None = None) -> None:
+    """Record trends the writer rejected (``NoFit`` models) on the trends table."""
+    with connect(db_path) as conn:
+        conn.executemany(
+            "UPDATE trends SET rejected = 1, reject_reason = ? WHERE run_id = ? AND id = ?",
+            [(f"No natural product fit: {n.reason}", run_id, n.trend_id) for n in no_fit])
+
+
+def save_concepts(run_id: int, concepts: list, verdicts: list, db_path: Path | None = None) -> None:
+    """Store ``ContentConcept`` rows and their ``Verdict``; IP-rejected concepts get status 'rejected'."""
+    ts = now_iso()
+    vmap = {v.concept_id: v for v in verdicts}
+    with connect(db_path) as conn:
+        for c in concepts:
+            v = vmap.get(c.concept_id)
+            status = "rejected" if v and v.rejected else "draft"
+            conn.execute(
+                "INSERT OR REPLACE INTO concepts (concept_id, run_id, trend_id, title, data, status, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)", (c.concept_id, run_id, c.trend_id, c.title, c.model_dump_json(),
+                                                  status, ts))
+            if v:
+                conn.execute(
+                    "INSERT OR REPLACE INTO verdicts (concept_id, run_id, route, scores, data, overridden, created_at)"
+                    " VALUES (?, ?, ?, ?, ?, ?, ?)", (v.concept_id, run_id, v.route, v.scores.model_dump_json(),
+                                                       v.model_dump_json(), int(v.overridden), ts))
+
+
+def set_concept_status(run_id: int, concept_id: str, status: str, db_path: Path | None = None) -> None:
+    """Move a concept along draft → pending_approval → approved | rejected → produced → posted (or 'deferred')."""
+    with connect(db_path) as conn:
+        conn.execute("UPDATE concepts SET status = ? WHERE run_id = ? AND concept_id = ?", (status, run_id, concept_id))
+
+
+# ── Team scripts ──────────────────────────────────────────
+
+def save_team_script(run_id: int, script, pdf_path: str | None, db_path: Path | None = None) -> int:
+    """Store a ``TeamScript``; it waits for human approval."""
+    with connect(db_path) as conn:
+        cur = conn.execute(
+            "INSERT INTO team_scripts (run_id, concept_id, json, pdf_path, fallback_reason, status, created_at) "
+            "VALUES (?, ?, ?, ?, ?, 'pending_approval', ?)",
+            (run_id, script.concept_id, script.model_dump_json(), pdf_path, script.fallback_reason or None, now_iso()))
+        return int(cur.lastrowid)
+
+
+# ── AI reels ──────────────────────────────────────────────
+
+def save_ai_reel(run_id: int, result, status: str = "draft", review: dict | None = None,
+                 db_path: Path | None = None) -> int:
+    """Store a ``ReelResult`` (storyboard + path). ``ai_generated`` is always 1."""
+    with connect(db_path) as conn:
+        cur = conn.execute(
+            "INSERT INTO ai_reels (run_id, concept_id, path, version, storyboard, review_json, status, ai_generated,"
+            " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)",
+            (run_id, result.concept_id, result.path, result.version, result.model_dump_json(),
+             json.dumps(review) if review else None, status, now_iso()))
+        return int(cur.lastrowid)

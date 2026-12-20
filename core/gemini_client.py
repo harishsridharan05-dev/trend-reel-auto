@@ -63,6 +63,15 @@ def extract_json(text: str) -> Any:
     return json.loads(text[start : end + 1])
 
 
+def safety_settings() -> list:
+    """Gemini's own content filters on every call (brand safety layer, on top of our keyword checks)."""
+    from google.genai import types
+
+    cats = ("HARM_CATEGORY_HARASSMENT", "HARM_CATEGORY_HATE_SPEECH", "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+            "HARM_CATEGORY_DANGEROUS_CONTENT")
+    return [types.SafetySetting(category=c, threshold="BLOCK_MEDIUM_AND_ABOVE") for c in cats]
+
+
 class GeminiClient:
     """Structured-output Gemini client with retry and caching.
 
@@ -99,6 +108,26 @@ class GeminiClient:
                 names.append(m.name.removeprefix("models/"))
         return sorted(names)
 
+    def generate_image(self, prompt: str, *, model: str | None = None, aspect_ratio: str = "9:16",
+                       max_attempts: int = 1) -> bytes:
+        """Generate one image and return its bytes (PNG/JPEG). Raises on failure or quota."""
+        from google.genai import types
+
+        model = model or config.MODEL_IMAGE
+        if self.demo_cache:
+            raise CacheMiss("Demo Cache Mode: image generation is off.")
+        cfg = types.GenerateContentConfig(response_modalities=["IMAGE"], safety_settings=safety_settings(),
+                                          image_config=types.ImageConfig(aspect_ratio=aspect_ratio))
+        resp = with_retry(lambda: self.sdk.models.generate_content(model=model, contents=prompt, config=cfg),
+                          what="Gemini image", max_attempts=max_attempts)
+        for cand in resp.candidates or []:
+            for part in (cand.content.parts if cand.content else []) or []:
+                data = getattr(getattr(part, "inline_data", None), "data", None)
+                if data:
+                    log.info("Gemini image (%s): ok", model)
+                    return data
+        raise RuntimeError("Gemini returned no image (it may have been blocked by safety filters).")
+
     # ── Main entry point ──────────────────────────────────
     def generate_structured(
         self,
@@ -111,8 +140,13 @@ class GeminiClient:
         temperature: float = 0.7,
         cache_namespace: str = "gemini",
         use_cache: bool = True,
+        max_attempts: int | None = None,
     ) -> GeminiResult:
-        """Ask Gemini for JSON matching ``schema`` and return it validated."""
+        """Ask Gemini for JSON matching ``schema`` and return it validated.
+
+        ``max_attempts`` overrides the retry count (e.g. 1 for an optional
+        feature such as Search grounding that should fail fast).
+        """
         model = model or config.MODEL_REASONING
         key = db.cache_key(
             cache_namespace,
@@ -134,17 +168,18 @@ class GeminiClient:
                 "Run one live scan first (with Demo Cache Mode off)."
             )
 
-        data, sources = self._call(schema, prompt, system=system, model=model,
-                                   grounding=grounding, temperature=temperature)
+        data, sources = self._call(schema, prompt, system=system, model=model, grounding=grounding,
+                                   temperature=temperature, max_attempts=max_attempts)
         db.cache_put(key, {"data": data.model_dump(mode="json"), "sources": sources})
         return GeminiResult(data=data, from_cache=False, grounding_sources=sources, model=model)
 
     # ── Internals ─────────────────────────────────────────
     def _call(self, schema: Type[M], prompt: str, *, system: str | None, model: str,
-              grounding: bool, temperature: float) -> tuple[M, list[dict[str, str]]]:
+              grounding: bool, temperature: float,
+              max_attempts: int | None = None) -> tuple[M, list[dict[str, str]]]:
         from google.genai import types
 
-        cfg: dict[str, Any] = {"temperature": temperature}
+        cfg: dict[str, Any] = {"temperature": temperature, "safety_settings": safety_settings()}
         if system:
             cfg["system_instruction"] = system
         contents = prompt
@@ -167,7 +202,7 @@ class GeminiClient:
 
         last_err: Exception | None = None
         for parse_attempt in range(2):  # one re-ask if the JSON is malformed
-            resp = with_retry(do_call, what=f"Gemini {schema.__name__}")
+            resp = with_retry(do_call, what=f"Gemini {schema.__name__}", max_attempts=max_attempts)
             try:
                 parsed = getattr(resp, "parsed", None)
                 if isinstance(parsed, schema):
