@@ -129,7 +129,7 @@ def test_apply_fixes():
 # ── the loop ──────────────────────────────────────────────
 
 def _fake_produce(calls):
-    def produce(concept, trend, brand, client, emit, storyboard=None, visuals=None, avoid_media=None):
+    def produce(concept, trend, brand, client, emit, storyboard=None, visuals=None, avoid_media=None, notes=""):
         calls.append({"storyboard": storyboard, "visuals": visuals, "avoid": set(avoid_media or ())})
         sb = storyboard or _sb()
         n = len(calls)

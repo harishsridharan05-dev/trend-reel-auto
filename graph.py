@@ -36,6 +36,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
 
 import config as settings
+from agents.story_agent import judge_notes
 from agents.ai_reel_agent import (MAX_REVIEW_RETRIES, ReelOutcome, ReviewAttempt, fallback_reason, plan_retry,
                                   produce_reel, review_step)
 from agents.content_writer import write_concepts
@@ -193,7 +194,8 @@ def ai_reel_agent(state: State, config: RunnableConfig) -> dict:
         res = produce_reel(concept, _trend(state, concept), state["brand"], client, out,
                            storyboard=plan.storyboard if plan else None,
                            visuals=plan.visuals if plan else None,
-                           avoid_media=plan.avoid if plan else None)
+                           avoid_media=plan.avoid if plan else None,
+                           notes=judge_notes((state.get("verdicts") or {}).get(concept.concept_id)))
     except Exception as exc:  # noqa: BLE001 - a broken render falls back to the team, never stops the run
         msg = f"the AI reel could not be made ({_plain(exc)})"
         out(f"   ❌ {msg}")

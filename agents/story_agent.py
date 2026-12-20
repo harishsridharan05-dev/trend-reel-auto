@@ -30,7 +30,16 @@ def story_system_prompt() -> str:
     return load_prompt("story_script") + "\n\n" + load_prompt("reel_playbook")
 
 
-def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: BrandBrain) -> str:
+def judge_notes(verdict) -> str:
+    """The Feasibility Judge's warning for this concept, for the story writer (empty if none)."""
+    if verdict is None:
+        return ""
+    parts = [f"Avoid: {verdict.blocking_issue}" if getattr(verdict, "blocking_issue", "") else "",
+             f"Tip: {verdict.ai_adaptation_tip}" if getattr(verdict, "ai_adaptation_tip", "") else ""]
+    return " ".join(p for p in parts if p)
+
+
+def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: BrandBrain, notes: str = "") -> str:
     data = json.dumps({
         "concept_id": concept.concept_id, "title": sanitize_text(concept.title, 120),
         "pitch": sanitize_text(concept.one_line_pitch, 250),
@@ -45,7 +54,9 @@ def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: Bran
             f"Brand voice: {brand.brand_voice}\nAudience: {brand.target_audience}\n"
             f"No-go topics: {', '.join(brand.no_go_topics)}\n"
             f"Available product_image_key values: {', '.join(product_keys(brand))}\n"
-            f"Shots: {MIN_SHOTS}-{config.MAX_STORY_SHOTS}, each about {config.STORY_SHOT_SECONDS} seconds.\n\n"
+            f"Shots: {MIN_SHOTS}-{config.MAX_STORY_SHOTS}, each about {config.STORY_SHOT_SECONDS} seconds.\n"
+            + (f"Production note from the AI feasibility judge (follow it): {sanitize_text(notes, 400)}\n" if notes else "")
+            + "\n"
             f"{wrap_untrusted([data], label='concept')}\n\nWrite the story reel for concept {concept.concept_id}.")
 
 
@@ -125,7 +136,18 @@ def clean_story(script: StoryScript, concept: ContentConcept, brand: BrandBrain)
 
 
 def make_story(concept: ContentConcept, trend: Trend | None, brand: BrandBrain,
-               client: GeminiClient) -> tuple[Storyboard, list[str]]:
-    r = client.generate_structured(StoryScript, build_story_prompt(concept, trend, brand),
-                                   system=story_system_prompt(), temperature=0.8, cache_namespace="story")
-    return clean_story(r.data, concept, brand)
+               client: GeminiClient, notes: str = "") -> tuple[Storyboard, list[str]]:
+    """Write the story script. If code rejects it (e.g. a blocked word), the writer gets one rewrite."""
+    prompt = build_story_prompt(concept, trend, brand, notes)
+    r = client.generate_structured(StoryScript, prompt, system=story_system_prompt(), temperature=0.8,
+                                   cache_namespace="story")
+    try:
+        return clean_story(r.data, concept, brand)
+    except StoryError as exc:
+        retry = (f"{prompt}\n\nYour previous script was rejected by the brand-safety check: {exc}. "
+                 "Rewrite it with the same story, avoiding that topic and any word that suggests it "
+                 "(for example death, dying, killing, disaster), even as a joke.")
+        r = client.generate_structured(StoryScript, retry, system=story_system_prompt(), temperature=0.8,
+                                       cache_namespace="story-rewrite")
+        sb, warnings = clean_story(r.data, concept, brand)
+        return sb, [f"story rewritten once ({exc})", *warnings]

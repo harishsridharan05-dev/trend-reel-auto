@@ -48,7 +48,9 @@ def produce_ai_reel(emit: Emit, run_id: int, concept_id: str) -> None:
     run = data.load_run(run_id)
     concept = run.concept(concept_id)
     client = GeminiClient()
-    outcome = produce_with_review(concept, trend=run.trend(concept.trend_id), client=client, emit=emit)
+    from agents.story_agent import judge_notes
+    outcome = produce_with_review(concept, trend=run.trend(concept.trend_id), client=client, emit=emit,
+                                  notes=judge_notes(run.verdicts.get(concept_id)))
     save_outcome(run_id, outcome)
     if outcome.passed:
         emit(f"✅ '{concept.title}' → approval queue")

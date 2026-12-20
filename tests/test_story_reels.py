@@ -116,3 +116,44 @@ def test_story_reel_renders_with_clip_audio(tmp_path, monkeypatch):
     assert v.audio is not None and v.size == list(config.VIDEO_SIZE) and v.duration > 4
     assert abs(v.audio.to_soundarray(fps=44100)[44100:66150]).max() > 0.01   # the clip's own sound is kept
     v.close()
+
+
+class _ScriptClient:
+    """Fake Gemini client: returns the queued story scripts in order and records the prompts."""
+
+    def __init__(self, *scripts):
+        self.scripts, self.prompts = list(scripts), []
+
+    def generate_structured(self, schema, prompt, **kw):
+        from types import SimpleNamespace
+        self.prompts.append(prompt)
+        return SimpleNamespace(data=self.scripts.pop(0))
+
+
+def test_blocked_word_gets_one_rewrite_instead_of_a_montage():
+    from agents.story_agent import make_story
+    bad = _script(shots=[_shot(1), _shot(2, dialogue="The floor is icy death, order chai now"), _shot(3)])
+    client = _ScriptClient(bad, _script())
+    sb, warn = make_story(_concept(), None, load_brand(), client)
+    assert sb.style == "story" and len(client.prompts) == 2
+    assert "rejected by the brand-safety check" in client.prompts[1]
+    assert any("rewritten once" in w for w in warn)
+
+
+def test_second_rejection_still_raises():
+    from agents.story_agent import make_story
+    bad = _script(shots=[_shot(1), _shot(2, dialogue="The floor is icy death"), _shot(3)])
+    with pytest.raises(StoryError):
+        make_story(_concept(), None, load_brand(), _ScriptClient(bad, bad))
+
+
+def test_judge_note_reaches_the_story_writer():
+    from types import SimpleNamespace
+
+    from agents.story_agent import judge_notes, make_story
+    v = SimpleNamespace(blocking_issue="Fine motor chin-tapping on a phone", ai_adaptation_tip="Use a voice order")
+    notes = judge_notes(v)
+    assert notes == "Avoid: Fine motor chin-tapping on a phone Tip: Use a voice order" and judge_notes(None) == ""
+    client = _ScriptClient(_script())
+    make_story(_concept(), None, load_brand(), client, notes)
+    assert "Production note from the AI feasibility judge" in client.prompts[0] and "chin-tapping" in client.prompts[0]

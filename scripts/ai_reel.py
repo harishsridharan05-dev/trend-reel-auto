@@ -15,6 +15,7 @@ from agents.team_script_agent import TeamJob, write_team_scripts
 from core import db
 from core.errors import friendly_error
 from core.gemini_client import GeminiClient
+from agents.story_agent import judge_notes
 from scripts.concepts import plan
 
 
@@ -73,13 +74,15 @@ def main(argv: list[str] | None = None) -> int:
         concept = pool[0]
         trend = trends.get(concept.trend_id)
         if args.no_review:
-            res = produce_reel(concept, trend=trend, client=client, emit=print)
+            res = produce_reel(concept, trend=trend, client=client, emit=print,
+                               notes=judge_notes(verdicts.get(concept.concept_id)))
             run_id = db.start_run()
             db.save_ai_reel(run_id, res, status="pending_approval")
             db.finish_run(run_id, "ai_reel_only", {"concept": concept.concept_id, "path": res.path}, [])
             print(f"\n🎥 {res.path}  (not self-reviewed)")
             return 0
-        outcome = produce_with_review(concept, trend=trend, client=client, emit=print)
+        outcome = produce_with_review(concept, trend=trend, client=client, emit=print,
+                                      notes=judge_notes(verdicts.get(concept.concept_id)))
     except Exception as exc:  # noqa: BLE001 - plain-English failure for the CLI
         print(f"\n❌ Could not make the reel: {friendly_error(exc)}")
         return 1

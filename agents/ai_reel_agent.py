@@ -102,12 +102,12 @@ def make_storyboard(concept: ContentConcept, trend: Trend | None, brand: BrandBr
 
 
 def plan_storyboard(concept: ContentConcept, trend: Trend | None, brand: BrandBrain, client: GeminiClient,
-                    emit: Emit | None = None) -> tuple[Storyboard, list[str]]:
+                    emit: Emit | None = None, notes: str = "") -> tuple[Storyboard, list[str]]:
     """Story reel script when ``REEL_STYLE=story`` (default), else / on failure the narrated montage."""
     if config.REEL_STYLE == "story":
         from agents.story_agent import make_story
         try:
-            sb, warn = make_story(concept, trend, brand, client)
+            sb, warn = make_story(concept, trend, brand, client, notes)
             if emit:
                 emit(f"🎬 Story: {sb.story_format.replace('_', ' ')} · {len(sb.scenes)} shots · "
                      f"hook “{sb.hook_text}”")
@@ -163,7 +163,8 @@ def end_card_offer(concept: ContentConcept, brand: BrandBrain) -> str:
 def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: BrandBrain | None = None,
                  client: GeminiClient | None = None, emit: Emit | None = None,
                  storyboard: Storyboard | None = None, version: int | None = None,
-                 visuals: dict[int, VisualAsset] | None = None, avoid_media: set[str] | None = None) -> ReelResult:
+                 visuals: dict[int, VisualAsset] | None = None, avoid_media: set[str] | None = None,
+                 notes: str = "") -> ReelResult:
     """Make one AI reel MP4. Raises only if the storyboard or the final render fails.
 
     ``visuals`` lets a retry reuse scenes that were fine; scenes missing from
@@ -192,7 +193,7 @@ def produce_reel(concept: ContentConcept, trend: Trend | None = None, brand: Bra
     if storyboard is None:
         el.ClipBudget.reset(concept.concept_id)
         emit(f"🎞️ AI Reel Producer: storyboarding '{concept.title}'…")
-        storyboard, sb_warn = plan_storyboard(concept, trend, brand, client, emit)
+        storyboard, sb_warn = plan_storyboard(concept, trend, brand, client, emit, notes)
         warnings += sb_warn
     if storyboard.style == "story":
         clips, missing, jobs_path = story_clips(concept.concept_id, storyboard, visuals, avoid_media, emit)
@@ -437,7 +438,7 @@ def fallback_reason(attempts: list[ReviewAttempt]) -> str:
 
 def produce_with_review(concept: ContentConcept, trend: Trend | None = None, brand: BrandBrain | None = None,
                         client: GeminiClient | None = None, emit: Emit | None = None,
-                        max_retries: int = MAX_REVIEW_RETRIES, reviewer=None) -> ReelOutcome:
+                        max_retries: int = MAX_REVIEW_RETRIES, reviewer=None, notes: str = "") -> ReelOutcome:
     """Produce → review → fix → re-render (≤ ``max_retries`` times). Never raises for review problems.
 
     The LangGraph pipeline (``graph.py``) runs the same steps as separate nodes.
@@ -452,7 +453,8 @@ def produce_with_review(concept: ContentConcept, trend: Trend | None = None, bra
     sb, visuals, avoid = None, None, set()
 
     for attempt_no in range(max_retries + 1):
-        res = produce_reel(concept, trend, brand, client, emit, storyboard=sb, visuals=visuals, avoid_media=avoid)
+        res = produce_reel(concept, trend, brand, client, emit, storyboard=sb, visuals=visuals, avoid_media=avoid,
+                           notes=notes)
         attempt = review_step(res, reviewer, emit)
         outcome.attempts.append(attempt)
         if attempt.passed:

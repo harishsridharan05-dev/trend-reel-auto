@@ -62,7 +62,7 @@ def pipeline(monkeypatch, tmp_path):
     monkeypatch.setattr(graph, "judge_concepts", lambda c, **kw: SimpleNamespace(
         verdicts=verdicts, by_id=lambda: {v.concept_id: v for v in verdicts}))
 
-    def produce(concept, trend, brand, client, emit, storyboard=None, visuals=None, avoid_media=None):
+    def produce(concept, trend, brand, client, emit, storyboard=None, visuals=None, avoid_media=None, notes=""):
         n = sum(r["cid"] == concept.concept_id for r in calls.renders) + 1
         calls.renders.append({"cid": concept.concept_id, "storyboard": storyboard, "avoid": set(avoid_media or ())})
         sb = storyboard or _sb(concept.concept_id)

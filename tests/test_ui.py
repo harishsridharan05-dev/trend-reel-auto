@@ -74,7 +74,7 @@ def test_regenerate_scene_keeps_other_scenes(stored_run, monkeypatch):
     monkeypatch.setattr(rv, "review_reel", lambda p, sb, client: _report())
     seen = {}
 
-    def produce(concept, trend, brand, client, emit, storyboard=None, visuals=None, avoid_media=None):
+    def produce(concept, trend, brand, client, emit, storyboard=None, visuals=None, avoid_media=None, notes=""):
         seen.update(storyboard=storyboard, visuals=visuals, avoid=avoid_media)
         return graph.produce_reel(concept, trend, brand, client, emit, storyboard, visuals, avoid_media)
     monkeypatch.setattr(actions, "produce_reel", produce)

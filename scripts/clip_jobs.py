@@ -25,13 +25,18 @@ def list_jobs(concept_id: str) -> int:
     from scripts.concepts import plan
 
     client = GeminiClient()
-    scout, writer, _ = plan(client)
+    scout, writer, judge = plan(client)
     concept = next((c for c in writer.concepts if c.concept_id == concept_id), None)
     if concept is None:
         print(f"No concept {concept_id} today. Run python -m scripts.concepts to see today's concepts.")
         return 1
     trend = {t.id: t for t in scout.trends}.get(concept.trend_id)
-    storyboard, _ = plan_storyboard(concept, trend, load_brand(), client)
+    from agents.story_agent import judge_notes
+
+    storyboard, warn = plan_storyboard(concept, trend, load_brand(), client, emit=print,
+                                       notes=judge_notes(judge.by_id().get(concept_id)))
+    for w in warn:
+        print(f"⚠️  {w}")
     path, jobs = clip_inbox.export_jobs(concept_id, storyboard)
     kind = "story shots with dialogue" if storyboard.style == "story" else "montage clips, no audio"
     print(f"\n🎬 {concept.title}: {len(jobs)} AI clip(s) · 9:16 · {kind}\n")

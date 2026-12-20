@@ -35,7 +35,8 @@ This is how short AI story reels that do well on Instagram in India are built. F
 ### 6. Continuity between shots (no gaps, no jumps)
 - Each shot that continues the scene starts **exactly where the last one ended**: same people, same clothes, same place, same light, same positions. Set `continues_previous` true and describe the opening pose to match.
 - Cut on action or on a reaction, never in the middle of a line.
-- Keep each shot's action simple and continuous (one or two movements), so it isn't cut off.
+- Keep each shot's action simple and continuous (one or two movements), so it isn't cut off. Avoid fine precision the model gets wrong: tapping or typing on a phone with a nose, chin or toes, close-up finger work on screens, hands passing small objects between people.
+- If the AI feasibility judge left a production note, follow it.
 - Code trims the dead air before and after each line, so write shots that start with the line, not with a pause.
 
 ### 7. What ruins an AI reel
