@@ -152,10 +152,13 @@ def _end_card(brand: BrandBrain, cta: str, offer: str):
         grad.putpixel((0, y), tuple(int(primary[i] * (1 - t * 0.5) + accent[i] * t * 0.5) for i in range(3)))
     card = grad.resize((W, H)).convert("RGBA")
     name = text_image(brand.company, 190, W - 160, weight="bold")                 # plain text, never a logo
-    card.alpha_composite(name, ((W - name.width) // 2, int(H * 0.30)))
+    if name.height > 260:                                                         # long names: keep them on one line
+        name = text_image(brand.company, 130, W - 120, weight="bold")
+    top = int(H * 0.30)
+    card.alpha_composite(name, ((W - name.width) // 2, top))
     tagline = text_image(brand.core_promise, 46, W - 220, weight="semibold", fill=(255, 255, 255, 230))
-    card.alpha_composite(tagline, ((W - tagline.width) // 2, int(H * 0.30) + name.height + 10))
-    y = int(H * 0.55)
+    card.alpha_composite(tagline, ((W - tagline.width) // 2, top + name.height + 10))
+    y = max(int(H * 0.55), top + name.height + 10 + tagline.height + 70)          # never overlap the tagline
     if cta:
         pill = text_image(cta, 64, W - 200, weight="bold", fill=(*primary, 255), box=(255, 255, 255, 255), pad=36)
         card.alpha_composite(pill, ((W - pill.width) // 2, y))
