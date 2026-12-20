@@ -22,7 +22,7 @@ class Hello(BaseModel):
     greeting: str = Field(description="One-line greeting in the brand voice")
     brand: str
     structured_output_ok: bool
-    fun_fact: str = Field(description="A one-sentence fun fact about quick commerce in India")
+    fun_fact: str = Field(description="A one-sentence fun fact about the brand's industry in India")
 
 
 def main() -> int:

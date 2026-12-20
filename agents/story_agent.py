@@ -50,9 +50,8 @@ def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: Bran
         "trend_description": sanitize_text(trend.description, 300) if trend else "",
         "trend_format": sanitize_text(trend.format_or_mechanic, 200) if trend else "",
     }, ensure_ascii=False)
-    return (f"Brand: {brand.company} ({brand.category}) — {brand.core_promise}.\n"
-            f"Brand voice: {brand.brand_voice}\nAudience: {brand.target_audience}\n"
-            f"No-go topics: {', '.join(brand.no_go_topics)}\n"
+    from core.brand import brand_context
+    return (f"{brand_context(brand)}\n\n"
             f"Available product_image_key values: {', '.join(product_keys(brand))}\n"
             f"Shots: {MIN_SHOTS}-{config.MAX_STORY_SHOTS}, each about {config.STORY_SHOT_SECONDS} seconds.\n"
             + (f"Production note from the AI feasibility judge (follow it): {sanitize_text(notes, 400)}\n" if notes else "")

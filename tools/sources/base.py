@@ -61,6 +61,24 @@ def _friendly_error(exc: Exception) -> str:
     return text[:160]
 
 
+def brand_terms() -> list[str]:
+    """The active brand's extra search terms and communities (part of the source cache key)."""
+    try:
+        from core.brand import load_brand
+        b = load_brand()
+        return [*b.trend_search_terms, *b.trend_communities]
+    except Exception:  # noqa: BLE001 - a broken brand file must not stop the scan
+        return []
+
+
+def brand_search_terms(limit: int = 6) -> list[str]:
+    try:
+        from core.brand import load_brand
+        return [t for t in load_brand().trend_search_terms if t.strip()][:limit]
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def run_source(source: Source, demo_cache: bool | None = None) -> tuple[list[RawSignal], SourceReport]:
     """Run one source with key check, same-day cache and error capture. Never raises."""
     demo = config.DEMO_CACHE if demo_cache is None else demo_cache
@@ -78,7 +96,7 @@ def run_source(source: Source, demo_cache: bool | None = None) -> tuple[list[Raw
         log.warning("%s %s", source.label, msg)
         return [], SourceReport(name=source.name, status="skipped", message=msg)
 
-    key = db.cache_key(f"src_{source.name}", {"day": date.today().isoformat()})
+    key = db.cache_key(f"src_{source.name}", {"day": date.today().isoformat(), "brand": brand_terms()})
     cached = db.cache_get(key)
     if cached is not None:
         sigs = [RawSignal.model_validate(s) for s in cached]

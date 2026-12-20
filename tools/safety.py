@@ -88,6 +88,27 @@ _TOPIC_KEYWORDS: dict[str, list[str]] = {
     "anything mocking customers or delivery partners": [
         "rude customer", "delivery boy", "delivery guy fail", "rider abuse", "mocking delivery",
     ],
+    # healthcare / med-ed brands
+    "medical advice or treatment claims": [
+        "cure", "cures", "cured", "miracle", "home remedy", "guaranteed results", "weight loss", "detox",
+        "boosts immunity", "you should take", "stop taking", "dosage for",
+    ],
+    "graphic medical content": [
+        # not "blood" or "wound": "blood pressure" and "wound dressing" are normal clinical skills
+        "bloody", "blood everywhere", "gore", "gory", "gaping wound", "amputation", "corpse", "dead body",
+        "autopsy", "mutilated",
+    ],
+    "real patients or patient data": [
+        "patient records", "patient data", "real patient's", "patient name", "medical records", "case sheet of",
+    ],
+    "mocking patients, nurses, doctors or students": [
+        "stupid nurse", "dumb doctor", "useless intern", "lazy nurse", "idiot student", "stupid patient",
+        "quack",
+    ],
+    "implying vr replaces real clinical training": [
+        "no need for patients", "replaces patients", "replace patients", "no more patients",
+        "replaces clinical training", "replace clinical postings", "no need for clinical", "skip clinical",
+    ],
 }
 
 
@@ -171,14 +192,14 @@ def soften_speed_claims(text: str) -> str:
 
 # ── Final brand-safety check (captions, scripts, voiceovers) ─────────
 
-# Products a grocery brand's reel must never appear to promote.
+# Products a brand's reel must never appear to promote.
 _RESTRICTED: dict[str, list[str]] = {
     "alcohol": ["alcohol", "alcoholic", "beer", "beers", "wine", "whisky", "whiskey", "vodka", "rum", "gin",
                 "tequila", "liquor", "booze", "daaru", "daru", "peg", "cocktail", "cocktails", "hangover"],
     "tobacco": ["cigarette", "cigarettes", "smoking", "smoke break", "vape", "vaping", "gutka", "hookah", "tobacco"],
     "gambling": ["betting", "casino", "satta", "jackpot", "gamble", "gambling"],
 }
-# Named competitors: the brand voice is "never rude", and the no-go list bans competitor bashing.
+# Default competitor list (Zepto demo); a brand profile's ``competitors`` replaces it.
 COMPETITORS = ["blinkit", "instamart", "swiggy", "bigbasket", "bb now", "dunzo", "flipkart minutes",
                "amazon fresh", "jiomart", "zomato"]
 _GUARANTEE = re.compile(r"\b(guaranteed|100%\s+guarantee|always\s+in\s+10|never\s+late)\b", re.IGNORECASE)
@@ -192,13 +213,49 @@ def _find(words: Iterable[str], text: str) -> str | None:
     return None
 
 
-def brand_safety_flags(texts: dict[str, str], no_go_topics: Iterable[str], allowed_offers: Iterable[str]) -> list[str]:
+# ── Statistics must come from the brand's key facts ──────────
+
+_STAT = re.compile(r"(?<![\w.])(\d[\d,]*(?:\.\d+)?)\s*(%|x\b|k\+?|\+|\s?lakh|\s?crore|\s?percent)",
+                   re.IGNORECASE)
+
+
+def _stat_norm(s: str) -> str:
+    return re.sub(r"[\s,]", "", s.lower()).replace("percent", "%")
+
+
+def unapproved_stats(text: str, key_facts: Iterable[str]) -> list[str]:
+    """Statistics in ``text`` (92%, 1.5x, 15k+, 1300+) that no key fact contains. Empty if no key facts."""
+    facts = [_stat_norm(f) for f in key_facts]
+    if not facts:
+        return []
+    out = []
+    for m in _STAT.finditer(text or ""):
+        stat = _stat_norm(m.group(0))
+        if not any(stat in f for f in facts) and m.group(0).strip() not in out:
+            out.append(m.group(0).strip())
+    return out
+
+
+def brand_flags(texts: dict[str, str], brand) -> list[str]:
+    """``brand_safety_flags`` with everything taken from the brand profile."""
+    topics = list(brand.no_go_topics)
+    if brand.competitors:     # the brand's own competitor list replaces the default 'competitor bashing' words
+        topics = [t for t in topics if t.strip().lower() != "competitor bashing"]
+    return brand_safety_flags(texts, topics, brand.dummy_offers,
+                              competitors=brand.competitors or None, key_facts=brand.key_facts)
+
+
+def brand_safety_flags(texts: dict[str, str], no_go_topics: Iterable[str], allowed_offers: Iterable[str],
+                       competitors: Iterable[str] | None = None, key_facts: Iterable[str] = ()) -> list[str]:
     """Check every final caption / line that will be said or posted. Returns plain-English flags.
 
     Covers: no-go topics, restricted products (alcohol, tobacco, gambling), named
-    competitors, offers that aren't in ``dummy_offers`` and guaranteed-time claims.
+    competitors, offers that aren't in ``dummy_offers``, guaranteed claims, and
+    statistics that aren't in the brand's key facts.
     """
     topics, offers = list(no_go_topics), list(allowed_offers)
+    rivals = COMPETITORS if competitors is None else list(competitors)
+    facts = list(key_facts)
     flags: list[str] = []
     for where, text in texts.items():
         if not text:
@@ -209,8 +266,8 @@ def brand_safety_flags(texts: dict[str, str], no_go_topics: Iterable[str], allow
         for kind, words in _RESTRICTED.items():
             w = _find(words, text)
             if w:
-                flags.append(f"{where}: mentions {kind} ('{w}'); a grocery brand must not promote it")
-        c = _find(COMPETITORS, text)
+                flags.append(f"{where}: mentions {kind} ('{w}'); the brand must not appear to promote it")
+        c = _find(rivals, text)
         if c:
             flags.append(f"{where}: names a competitor ('{c}')")
         _, invented = strip_invented_offers(text, offers)
@@ -218,5 +275,7 @@ def brand_safety_flags(texts: dict[str, str], no_go_topics: Iterable[str], allow
             flags.append(f"{where}: offer not in the demo offers list (“{o[:60]}”)")
         g = _GUARANTEE.search(text)
         if g:
-            flags.append(f"{where}: guaranteed-delivery claim ('{g.group(0)}')")
+            flags.append(f"{where}: guaranteed claim ('{g.group(0)}')")
+        for st in unapproved_stats(text, facts):
+            flags.append(f"{where}: statistic '{st}' is not in the brand's key facts; check it before posting")
     return flags

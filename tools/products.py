@@ -74,10 +74,46 @@ def ensure_product_images(brand: BrandBrain) -> list[str]:
 PHOTO_EXT = (".png", ".jpg", ".jpeg", ".webp")
 
 
-def product_image(key: str) -> Path | None:
-    """Real photo (background removed, cached) if present, else the placeholder, else None."""
+def photo_card(src: Path, color: str = "#FFFFFF") -> Path:
+    """A rounded-corner card of a photo with a thin brand-colour border (cached).
+
+    Used for brands whose "products" are screens, rooms or scenes (software,
+    a VR lab) where cutting the background out would destroy the picture.
+    """
+    out = config.MEDIA_CACHE_DIR / "cards" / f"{src.stem}.card.png"
+    if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
+        return out
+    im = Image.open(src).convert("RGBA")
+    im.thumbnail((900, 900))
+    border, radius = 10, 48
+    w, h = im.width + 2 * border, im.height + 2 * border
+    card = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(card).rounded_rectangle([0, 0, w - 1, h - 1], radius=radius, fill=(*_hex(color), 255))
+    mask = Image.new("L", im.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, im.width - 1, im.height - 1], radius=radius - border, fill=255)
+    card.paste(im, (border, border), mask)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    card.save(out)
+    return out
+
+
+def product_image(key: str, style: str | None = None) -> Path | None:
+    """Real photo if present (cut out, or as a rounded card for style "card"),
+    else the placeholder, else None. ``style`` defaults to the active brand's."""
+    if style is None:
+        try:
+            from core.brand import load_brand
+            brand = load_brand()
+            style = brand.product_photo_style
+            color = brand.brand_colors[-1] if brand.brand_colors else "#FFFFFF"
+        except Exception:  # noqa: BLE001 - a broken profile must not stop assembly
+            style, color = "cutout", "#FFFFFF"
+    else:
+        color = "#FFFFFF"
     for ext in PHOTO_EXT:
         real = config.PRODUCTS_DIR / f"{key}{ext}"
+        if real.exists() and style == "card":
+            return photo_card(real, color)
         if real.exists():
             from tools.cutout import cutout
             try:

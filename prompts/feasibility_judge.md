@@ -24,7 +24,7 @@ CANNOT do (reliably):
 - `human_independence`: does it work with fictional AI characters instead of real people from the team? (10 = AI characters are just as good)
 - `trend_format_match`: will the AI version still be recognisable as the trend? (a dance or song trend without the dance or song scores low)
 - `brand_accuracy`: can the products and brand be shown correctly without generated logos or text?
-- `authenticity_ok`: will it feel native and fun on Reels rather than uncanny, cheap or "obviously AI"?
+- `authenticity_ok`: will it feel native on Reels / Shorts / LinkedIn rather than uncanny, cheap or "obviously AI"? For a professional audience (e.g. doctors), anything technically wrong in the footage counts as inauthentic.
 
 Score honestly; do not inflate. Code applies the routing rule from your scores, so do not state a route.
 

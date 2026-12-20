@@ -193,7 +193,7 @@ def check_assets() -> list[Check]:
         out.append(Check(OK if real else WARN, "Product photos", f"{real} of {len(brand.products)} real photos",
                          "" if real else "Optional: upload photos on the Brand Setup screen (placeholders are used)."))
     except Exception as exc:  # noqa: BLE001
-        out.append(Check(FAIL, "brand_brain.json", f"can't be read: {exc}", "Restore it from git or fix the JSON."))
+        out.append(Check(FAIL, "brand profile", f"can't be read: {exc}", "Restore it from git (brands/*.json) or fix the JSON."))
     free_gb = shutil.disk_usage(config.ROOT).free / 1e9
     out.append(Check(OK if free_gb >= 2 else WARN, "Disk space", f"{free_gb:.1f} GB free",
                      "" if free_gb >= 2 else "Free at least 2 GB (models ~600 MB, each reel ~5 MB)."))

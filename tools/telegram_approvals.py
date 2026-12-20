@@ -16,6 +16,7 @@ from pathlib import Path
 import config
 from agents.schemas import ReelResult, TeamScript
 from core import db
+from core.brand import load_brand
 from core.logging_setup import get_logger
 
 log = get_logger(__name__)
@@ -153,7 +154,7 @@ def _keyboard(item: Item):
 
 
 async def _send_item(bot, chat_id: int, item: Item) -> None:
-    caption = (item.text + f"\n\nConcept demo · Not affiliated with the brand")[:CAPTION_LIMIT]
+    caption = (item.text + "\n\n" + load_brand().disclaimer)[:CAPTION_LIMIT]
     path = Path(item.file_path) if item.file_path else None
     markup = _keyboard(item)
     if path and path.exists() and item.item_type == "ai_reel" and path.stat().st_size < VIDEO_LIMIT_MB * 1024 * 1024:

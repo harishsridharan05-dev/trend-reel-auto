@@ -14,7 +14,7 @@ from typing import Callable
 import config
 from agents.schemas import RawSignal, RejectedTrend, SourceReport, Trend, TrendList
 from core import db
-from core.brand import BrandBrain, load_brand, load_prompt
+from core.brand import BrandBrain, brand_context, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
 from tools.safety import match_no_go, sanitize_text, wrap_untrusted
@@ -76,8 +76,9 @@ def build_prompt(brand: BrandBrain, signals: list[RawSignal], grounding: bool) -
         "date in India (festivals, sports fixtures, seasons). Do not invent viral moments."
     )
     return (
-        f"Today is {today}. Audience: {brand.target_audience}.\n"
-        f"Brand no-go topics (flag these): {', '.join(brand.no_go_topics)}.\n"
+        f"Today is {today}.\n\n{brand_context(brand)}\n\n"
+        f"Find trends this brand's audience cares about (see the audience, content pillars and story ideas "
+        f"above), plus broad India-wide moments and meme formats it could ride. Flag the no-go topics.\n"
         f"{search_note}\n\n"
         f"Raw signals from today's scan:\n\n{data}\n\n"
         f"Return {MIN_TRENDS + 2}-{MAX_TRENDS} trends."

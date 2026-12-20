@@ -78,7 +78,10 @@ def judge_concepts(concepts: list[ContentConcept], client: GeminiClient | None =
     if not concepts:
         return JudgeResult()
     emit(f"⚖️ Feasibility Judge: scoring {len(concepts)} concepts…")
-    prompt = f"{concepts_block(concepts)}\n\nAssess all {len(concepts)} concepts."
+    from core.brand import brand_context, load_brand
+    prompt = (f"{brand_context(load_brand())}\n\n{concepts_block(concepts)}\n\n"
+              f"Assess all {len(concepts)} concepts. Apply the brand rules above too: a concept that "
+              f"breaks one (e.g. needs something they forbid in AI video) is not AI-feasible.")
     r = client.generate_structured(JudgeOutput, prompt, system=load_prompt("feasibility_judge"),
                                    temperature=0.2, cache_namespace="feasibility_judge")
     got = {a.concept_id: a for a in r.data.assessments}

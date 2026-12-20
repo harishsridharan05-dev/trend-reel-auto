@@ -1,6 +1,15 @@
-# TrendReel Agent (Zepto concept demo)
+# TrendReel Agent (MediSim VR)
 
-> **Internal concept demo · Not affiliated with Zepto.** Zepto is used only as an example brand. Every reel carries that watermark, and no real logo is ever used.
+> **Draft content for internal review.** The active brand is **MediSim VR** (IIT Madras–incubated VR medical training). Every reel carries a small watermark, no logo is ever generated, and nothing is posted automatically.
+
+### Brands
+
+Each brand is a profile in `brands/` that every agent reads: products, voice, audience, **key facts** (the only statistics content may state), **brand rules**, content pillars, story ideas, trend search terms, Reddit communities and competitors (never named).
+
+- `brands/medisimvr.json`: the active brand (default). Built from the company profile PDF and public sources.
+- `brands/zepto.json`: the original quick-commerce example.
+
+Switch with `BRAND=zepto` in `.env` (or point `BRAND_BRAIN_PATH` at any JSON file). Trend sources also search the brand's own terms and communities, so MediSim scans look at medical-student life, NEET PG, nursing and healthcare-VR news as well as general Indian trends.
 
 TrendReel finds what is trending in India today, pairs each trend with a brand's products, and decides whether each idea can be made as an **AI-generated reel** or should be **shot by the office team**. It then makes either a finished vertical MP4 or a shoot-ready call sheet (PDF). A person approves everything; **nothing is ever posted automatically.**
 
@@ -68,9 +77,9 @@ Your browser opens the app. On the **📡 Trend Radar** screen, either click **�
 
 ### Make it look like your brand (optional)
 
-- **Product photos:** put real photos in `assets/products/`, named after the product: `fresh-fruits-vegetables`, `snacks-beverages`, `dairy-breakfast`, `caf-items-coffee-quick-bites`, `personal-care-beauty`, `home-essentials`, `small-electronics-accessories`, `festival-party-supplies` (`.png`, `.jpg` or `.webp`; or upload them on the 🏷️ Brand Setup screen). Backgrounds are removed automatically. Until then, reels show a "PRODUCT PHOTO HERE" placeholder card.
+- **Product photos:** put real photos in `assets/products/`, named after the product in lower case with dashes (MediSim: `clinical-skills-vr`, `virtual-patients`, `3d-anatomy`, `ai-competency-analytics`, `vr-simulation-lab`, already taken from the company brochure), as `.png`, `.jpg` or `.webp`, or upload them on the 🏷️ Brand Setup screen. With the profile's `product_photo_style` set to `cutout` the background is removed; with `card` (MediSim) the whole photo is shown in a rounded card. Until a photo exists, reels show a "PRODUCT PHOTO HERE" placeholder card.
 - **Music:** download 3–5 royalty-free tracks from https://pixabay.com/music/ into `assets/music/`, named by mood: `upbeat_1.mp3`, `dramatic_1.mp3`, `chill_1.mp3`, `funny_1.mp3`. Without them, reels have voice only.
-- **Brand details, team roster, colours:** edit them on the 🏷️ Brand Setup screen (saved to `brand_brain.json`).
+- **Brand details, team roster, colours:** edit them on the 🏷️ Brand Setup screen (saved to the active `brands/<name>.json`).
 
 ---
 
@@ -234,7 +243,7 @@ If every source is down, trends come from the model's general knowledge and are 
 | Path | What |
 |---|---|
 | `config.py` | Model names, paths, flags (`DEMO_CACHE`, `VOICE_PROVIDER`) |
-| `brand_brain.json` | Brand memory read by every agent |
+| `brands/*.json` | Brand profiles read by every agent (`BRAND` picks one) |
 | `core/gemini_client.py` | Structured output, Search grounding, retry and backoff, same-day SQLite cache, demo replay |
 | `core/retry.py` | Exponential backoff for 429/RESOURCE_EXHAUSTED/5xx, with plain-English quota errors |
 | `core/db.py` | SQLite schema (`db/content.db`) and API cache |

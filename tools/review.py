@@ -82,7 +82,14 @@ def review_reel(path: str | Path, storyboard: Storyboard, client: GeminiClient |
     model = model or config.MODEL_REASONING
     digest = hashlib.sha256(path.read_bytes()).hexdigest()[:24]
     # the prompt is part of the key: changing the review rules re-reviews instead of reusing old verdicts
-    key = db.cache_key("review", {"video": digest, "model": model, "rules": load_prompt("self_review")})
+    from core.brand import load_brand
+    brand = load_brand()
+    rules = "\n".join(f"- {r}" for r in [*brand.brand_rules, f"Never name: {', '.join(brand.competitors)}"]
+                       if r and not r.endswith(": "))
+    brand_note = (f"Brand: {brand.company} ({brand.category}). Voice: {brand.brand_voice}\n"
+                  f"Brand rules the reel must follow:\n{rules}")
+    key = db.cache_key("review", {"video": digest, "model": model, "rules": load_prompt("self_review"),
+                                  "brand": brand_note})
     cached = db.cache_get(key, same_day_only=not client.demo_cache)
     if cached is not None:
         return ReviewReport.model_validate(cached)
@@ -91,7 +98,7 @@ def review_reel(path: str | Path, storyboard: Storyboard, client: GeminiClient |
 
     uploaded = _upload(client, path)
     try:
-        prompt = f"{storyboard_block(storyboard)}\n\nReview the attached reel."
+        prompt = f"{brand_note}\n\n{storyboard_block(storyboard)}\n\nReview the attached reel."
         cfg = types.GenerateContentConfig(system_instruction=load_prompt("self_review"), temperature=0.2,
                                           response_mime_type="application/json", response_schema=ReviewReport,
                                           safety_settings=safety_settings())

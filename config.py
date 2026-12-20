@@ -23,7 +23,10 @@ MODEL_CHEAP = os.getenv("MODEL_CHEAP", "gemini-3.5-flash-lite")
 MODEL_IMAGE = os.getenv("MODEL_IMAGE", "gemini-3.1-flash-image")
 
 # ── Paths ─────────────────────────────────────────────────
-BRAND_BRAIN_PATH = ROOT / "brand_brain.json"
+BRANDS_DIR = ROOT / "brands"
+# The active brand: BRAND=medisimvr (default) → brands/medisimvr.json. BRAND_BRAIN_PATH overrides it.
+BRAND = os.getenv("BRAND", "medisimvr").strip().lower()
+BRAND_BRAIN_PATH = Path(os.getenv("BRAND_BRAIN_PATH") or BRANDS_DIR / f"{BRAND}.json")
 PROMPTS_DIR = ROOT / "prompts"
 ASSETS_DIR = ROOT / "assets"
 PRODUCTS_DIR = ASSETS_DIR / "products"

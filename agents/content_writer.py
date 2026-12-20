@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from agents.schemas import ContentConcept, NoFit, Trend, WriterOutput
-from core.brand import BrandBrain, load_brand, load_prompt
+from core.brand import BrandBrain, load_brand, load_prompt, brand_context
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
 from tools.safety import match_no_go, sanitize_text, strip_invented_offers, validate_offer, wrap_untrusted
@@ -29,12 +29,8 @@ class WriterResult:
 
 
 def brand_summary(brand: BrandBrain) -> str:
-    """The parts of the Brand Brain the writer needs (trusted: we own this file)."""
-    return json.dumps({
-        "company": brand.company, "category": brand.category, "core_promise": brand.core_promise,
-        "products": brand.products, "usp": brand.usp, "target_audience": brand.target_audience,
-        "brand_voice": brand.brand_voice, "dummy_offers": brand.dummy_offers, "no_go_topics": brand.no_go_topics,
-    }, ensure_ascii=False, indent=1)
+    """Everything the writer needs to know about the brand (trusted: we own this file)."""
+    return brand_context(brand)
 
 
 def trends_block(trends: list[Trend]) -> str:

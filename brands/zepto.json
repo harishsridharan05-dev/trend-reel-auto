@@ -1,0 +1,101 @@
+{
+  "demo_mode": true,
+  "disclaimer": "Concept demo · Not affiliated with Zepto",
+  "company": "Zepto",
+  "category": "Quick commerce (10-minute delivery app)",
+  "core_promise": "Groceries and essentials delivered in about 10 minutes",
+  "products": [
+    "Fresh fruits & vegetables",
+    "Snacks & beverages",
+    "Dairy & breakfast",
+    "Café items (coffee, quick bites)",
+    "Personal care & beauty",
+    "Home essentials",
+    "Small electronics & accessories",
+    "Festival & party supplies"
+  ],
+  "usp": [
+    "Speed (10 minutes)",
+    "Late-night availability",
+    "Wide range in one app"
+  ],
+  "target_audience": "Urban 18-35, students, working professionals, young families in metro cities",
+  "brand_voice": "Playful, witty, Gen-Z, quick one-liners, light Hinglish allowed, never rude",
+  "brand_colors": [
+    "#5B2D90",
+    "#FFFFFF",
+    "#FF3269"
+  ],
+  "dummy_offers": [
+    "DEMO: Flat ₹50 off on first order",
+    "DEMO: Free delivery above ₹199"
+  ],
+  "team_roster": [
+    {
+      "name": "Arjun",
+      "vibe": "funny, great at reaction shots"
+    },
+    {
+      "name": "Meera",
+      "vibe": "confident presenter"
+    },
+    {
+      "name": "Karthik",
+      "vibe": "deadpan humour"
+    },
+    {
+      "name": "Sneha",
+      "vibe": "expressive, good at dance trends"
+    }
+  ],
+  "no_go_topics": [
+    "politics",
+    "religion",
+    "tragedies",
+    "competitor bashing",
+    "health claims",
+    "anything mocking customers or delivery partners"
+  ],
+  "posting_platforms": [
+    "Instagram Reels",
+    "Facebook Reels"
+  ],
+  "about": "Zepto is an Indian quick-commerce app that delivers groceries and essentials in about 10 minutes in metro cities.",
+  "key_facts": [
+    "Delivers groceries and essentials in about 10 minutes"
+  ],
+  "brand_rules": [
+    "Speed claims: say \"about 10 minutes\" or \"in minutes\", never a guaranteed time.",
+    "Never mock customers or delivery partners.",
+    "No health claims about food or products.",
+    "Show the brand only as the reason the problem is solved: a delivery bag arriving, ordering on a phone (screen not visible)."
+  ],
+  "content_pillars": [
+    "Speed as the punchline",
+    "Late-night cravings",
+    "Everything in one app"
+  ],
+  "story_ideas": [
+    "No snacks minutes before the match starts",
+    "Out of milk on a rainy morning",
+    "Guests arriving early for Diwali",
+    "Midnight craving during exam prep"
+  ],
+  "trend_search_terms": [],
+  "trend_communities": [],
+  "competitors": [
+    "blinkit",
+    "instamart",
+    "swiggy",
+    "bigbasket",
+    "bb now",
+    "dunzo",
+    "flipkart minutes",
+    "amazon fresh",
+    "jiomart",
+    "zomato"
+  ],
+  "product_photo_style": "cutout",
+  "website": "",
+  "social_handles": []
+}
