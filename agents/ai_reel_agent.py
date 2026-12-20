@@ -90,7 +90,9 @@ def clean_storyboard(sb: Storyboard, concept: ContentConcept, brand: BrandBrain)
         }))
     if len(scenes) < MIN_SCENES:
         raise StoryboardError(f"only {len(scenes)} usable scenes (need {MIN_SCENES}+)")
-    return sb.model_copy(update={"concept_id": concept.concept_id, "scenes": scenes,
+    # style and the story-only fields are set by code, never by the model (a montage is never a "story")
+    return sb.model_copy(update={"concept_id": concept.concept_id, "scenes": scenes, "style": "montage",
+                                 "story_format": "", "characters": "", "setting": "",
                                  "hook_text": no_offers(sb.hook_text), "end_card_cta": no_offers(sb.end_card_cta)}), warnings
 
 
