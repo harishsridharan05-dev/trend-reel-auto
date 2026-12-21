@@ -49,6 +49,9 @@ def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: Bran
         "trend": sanitize_text(trend.name, 100) if trend else "",
         "trend_description": sanitize_text(trend.description, 300) if trend else "",
         "trend_format": sanitize_text(trend.format_or_mechanic, 200) if trend else "",
+        "trend_recognisable_hook": sanitize_text(trend.recognisable_hook, 200) if trend else "",
+        "trend_evidence": [sanitize_text(e, 140) for e in trend.evidence[:3]] if trend else [],
+        "trend_element": sanitize_text(concept.trend_element, 250),
     }, ensure_ascii=False)
     from core.brand import brand_context
     return (f"{brand_context(brand)}\n\n"

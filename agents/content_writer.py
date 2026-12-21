@@ -40,6 +40,8 @@ def trends_block(trends: list[Trend]) -> str:
         lines.append(json.dumps({
             "id": t.id, "name": sanitize_text(t.name, 100), "description": sanitize_text(t.description, 300),
             "format": sanitize_text(t.format_or_mechanic, 250), "audio": sanitize_text(t.audio_hint, 100),
+            "recognisable_hook": sanitize_text(t.recognisable_hook, 200),
+            "evidence": [sanitize_text(e, 140) for e in t.evidence[:3]],
             "momentum": t.momentum, "urgency_hours": t.urgency_hours,
         }, ensure_ascii=False))
     return wrap_untrusted(lines, label="today's trends")

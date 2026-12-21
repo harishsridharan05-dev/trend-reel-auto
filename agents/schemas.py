@@ -46,6 +46,11 @@ class Trend(BaseModel):
     sensitivity_reason: str = Field(default="", description="Why it is sensitive, if flagged")
     sources: list[str] = Field(description="Which inputs support it: youtube, google_news, google_trends, "
                                            "reddit, instagram, web_search")
+    recognisable_hook: str = Field(default="", description="The exact thing a viewer recognises within 2 seconds: "
+                                   "the format's opening line or structure, the catchphrase, the event, or the sound")
+    evidence: list[str] = Field(default_factory=list, description="2-4 short quotes copied word-for-word from the raw "
+                                "signals (video titles, headlines, post captions) that show people doing this; for "
+                                "web_search trends, the headline or post title found")
 
 
 class TrendList(BaseModel):
@@ -71,6 +76,8 @@ class ContentConcept(BaseModel):
     tone: str = Field(description="e.g. deadpan, chaotic, wholesome, dramatic parody")
     target_emotion: str = Field(description="e.g. 'that's so me', nostalgia, FOMO, laugh")
     offer: str = Field(default="", description="Exactly one of the dummy offers, or empty")
+    trend_element: str = Field(default="", description="What makes the trend instantly recognisable in THIS reel "
+                               "(its hook line, structure, event or sound) and how it appears in the first 2 seconds")
 
 
 class NoFit(BaseModel):

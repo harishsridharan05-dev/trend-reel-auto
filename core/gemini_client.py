@@ -24,7 +24,7 @@ from pydantic import BaseModel, ValidationError
 import config
 from core import db
 from core.logging_setup import get_logger
-from core.retry import with_retry
+from core.retry import QuotaExhausted, with_retry
 
 log = get_logger(__name__)
 M = TypeVar("M", bound=BaseModel)
@@ -147,7 +147,10 @@ class GeminiClient:
         ``max_attempts`` overrides the retry count (e.g. 1 for an optional
         feature such as Search grounding that should fail fast).
         """
-        model = model or config.MODEL_REASONING
+        if model is None:
+            return self._with_fallbacks(schema, prompt, system=system, grounding=grounding, temperature=temperature,
+                                        cache_namespace=cache_namespace, use_cache=use_cache,
+                                        max_attempts=max_attempts)
         key = db.cache_key(
             cache_namespace,
             {"model": model, "system": system, "prompt": prompt, "schema": schema.model_json_schema(),
@@ -172,6 +175,20 @@ class GeminiClient:
                                    temperature=temperature, max_attempts=max_attempts)
         db.cache_put(key, {"data": data.model_dump(mode="json"), "sources": sources})
         return GeminiResult(data=data, from_cache=False, grounding_sources=sources, model=model)
+
+    def _with_fallbacks(self, schema: Type[M], prompt: str, **kw) -> GeminiResult:
+        """Reasoning call on MODEL_REASONING; on a used-up daily quota, the next Flash model in REASONING_FALLBACKS."""
+        models = list(dict.fromkeys([config.MODEL_REASONING, *config.REASONING_FALLBACKS]))
+        last: Exception | None = None
+        for i, m in enumerate(models):
+            try:
+                return self.generate_structured(schema, prompt, model=m, **kw)
+            except QuotaExhausted as exc:
+                last = exc
+                if "today's free-tier limit" not in str(exc) or i == len(models) - 1:
+                    raise
+                log.warning("Gemini %s: daily quota used up on %s, trying %s", schema.__name__, m, models[i + 1])
+        raise last  # pragma: no cover - loop always returns or raises
 
     # ── Internals ─────────────────────────────────────────
     def _call(self, schema: Type[M], prompt: str, *, system: str | None, model: str,

@@ -52,7 +52,8 @@ def test_no_go_matching_is_whole_word():
 def _trend(i, name, **kw):
     base = dict(id=f"t{i}", name=name, description=f"{name} is everywhere", format_or_mechanic="POV",
                 platform_origin="Instagram Reels", audio_hint="original audio", momentum="rising",
-                urgency_hours=48, sensitivity_flag=False, sources=["youtube"])
+                urgency_hours=48, sensitivity_flag=False, sources=["youtube"],
+                recognisable_hook=f'"{name}" opener', evidence=[f"{name} compilation"])
     return Trend(**{**base, **kw})
 
 
@@ -127,7 +128,7 @@ def _reply(n=9):
 def test_grounding_quota_falls_back_once_and_is_remembered():
     models = FakeModels([Fake429("RESOURCE_EXHAUSTED"), _reply()])
     client = GeminiClient(sdk_client=SimpleNamespace(models=models), demo_cache=False)
-    srcs = [Source("youtube", "YT", fetch=lambda: [RawSignal(source="youtube", title="Big video")])]
+    srcs = [Source("youtube", "YT", fetch=lambda: [RawSignal(source="youtube", title=f"Trend number {i} compilation") for i in range(15)])]
     res = scout_trends(client=client, sources=srcs, emit=lambda m: None)
     assert not res.grounding_used and len(res.trends) == 9
     assert len(models.configs) == 2                  # one failed grounding try, no 5x retry
@@ -149,3 +150,58 @@ def test_scout_runs_with_every_source_down():
     assert len(res.trends) == 10
     assert all(t.sources == ["model_knowledge"] for t in res.trends)
     assert any("general knowledge" in w for w in res.warnings)
+
+
+def test_trends_need_real_proof_and_must_not_be_brand_shaped():
+    """Unproven or brand-shaped trends are rejected with a reason; real ones are kept."""
+    from agents.trend_scout import filter_trends
+    from core.brand import load_brand
+    brand = load_brand()
+    signals = ["IPL auction 2027: biggest buys in under 60 seconds", "POV: you are the last pick in the auction"]
+    real = _trend(1, "IPL auction last pick", recognisable_hook='"POV: you are the last pick"',
+                  evidence=["POV: you are the last pick in the auction"])
+    unproven = _trend(2, "January vs December", recognisable_hook="before/after cut",
+                      evidence=["Year in review with no source"])
+    shaped = _trend(3, f"{brand.company} snack run", recognisable_hook="POV",
+                    evidence=["IPL auction 2027 biggest buys"])
+    no_hook = _trend(4, "Auction memes", recognisable_hook="", evidence=["IPL auction 2027 biggest buys"])
+    kept, rejected = filter_trends([real, unproven, shaped, no_hook], brand, {"youtube"}, signal_texts=signals)
+    assert [t.name for t in kept] == ["IPL auction last pick"]
+    why = {r.trend.name: r.reason for r in rejected}
+    assert "No proof" in why["January vs December"]
+    assert "around the brand" in why[f"{brand.company} snack run"]
+    assert "No recognisable hook" in why["Auction memes"]
+
+
+def test_judge_caps_trend_match_when_trend_is_only_a_label():
+    from agents.feasibility_judge import to_verdict
+    from agents.schemas import ContentConcept, JudgeAssessment, JudgeScores
+    s = JudgeScores(visual_generability=9, human_independence=9, trend_format_match=9, brand_accuracy=9, authenticity_ok=9)
+    a = JudgeAssessment(concept_id="c01", scores=s, blocking_issue="none", reason="r", ai_adaptation_tip="", ip_risk=False)
+    c = ContentConcept(concept_id="c01", trend_id="t01", title="t", one_line_pitch="p", product_tie_in="x",
+                       scene_outline=["a", "b", "c"], tone="t", target_emotion="e", trend_element="")
+    v = to_verdict(a, c)
+    assert v.scores.trend_format_match == 3 and v.route == "human"
+    assert to_verdict(a, c.model_copy(update={"trend_element": "opener"})).route == "ai"
+
+
+def test_reasoning_falls_back_to_next_flash_model_on_daily_limit(monkeypatch):
+    import config
+    from core.gemini_client import GeminiClient
+    from core.retry import QuotaExhausted
+    from agents.schemas import TrendList
+    monkeypatch.setattr(config, "MODEL_REASONING", "flash-a")
+    monkeypatch.setattr(config, "REASONING_FALLBACKS", ["flash-b"])
+    tried = []
+
+    def fake_call(self, schema, prompt, *, model, **kw):
+        tried.append(model)
+        if model == "flash-a":
+            raise QuotaExhausted("x: today's free-tier limit for this Gemini model is used up.")
+        return TrendList(trends=[]), []
+    monkeypatch.setattr(GeminiClient, "_call", fake_call)
+    from core import db
+    monkeypatch.setattr(db, "cache_put", lambda *a, **k: None)
+    r = GeminiClient.__new__(GeminiClient); r.demo_cache = False
+    out = r.generate_structured(TrendList, "p", use_cache=False)
+    assert tried == ["flash-a", "flash-b"] and out.model == "flash-b"

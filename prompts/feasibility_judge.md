@@ -22,7 +22,10 @@ CANNOT do (reliably):
 ## Scores (integers 0-10)
 - `visual_generability`: can the whole idea be told as 2-3 connected shots from the CAN list above?
 - `human_independence`: does it work with fictional AI characters instead of real people from the team? (10 = AI characters are just as good)
-- `trend_format_match`: will the AI version still be recognisable as the trend? (a dance or song trend without the dance or song scores low)
+- `trend_format_match`: would a viewer recognise **the trend itself** within the first 2 seconds of the AI version? Use the concept's `trend_element`. Score strictly:
+  - 0-3: the trend is only a label or a loose theme (e.g. "year-end vibes", "it's exam season"), or its recognisable element isn't in the first shot, or it's a dance/song trend without the dance or song.
+  - 4-6: the trend is referenced but a viewer who has seen it might not connect the two.
+  - 7-10: the trend's exact hook (its opening line, structure, event or catchphrase) is on screen or spoken in the first 2 seconds, and the rest of the reel follows its mechanic.
 - `brand_accuracy`: can the products and brand be shown correctly without generated logos or text?
 - `authenticity_ok`: will it feel native on Reels / Shorts / LinkedIn rather than uncanny, cheap or "obviously AI"? For a professional audience (e.g. doctors), anything technically wrong in the footage counts as inauthentic.
 

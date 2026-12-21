@@ -14,7 +14,7 @@ from typing import Callable
 import config
 from agents.schemas import RawSignal, RejectedTrend, SourceReport, Trend, TrendList
 from core import db
-from core.brand import BrandBrain, brand_context, load_brand, load_prompt
+from core.brand import BrandBrain, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
 from tools.safety import match_no_go, sanitize_text, wrap_untrusted
@@ -76,9 +76,13 @@ def build_prompt(brand: BrandBrain, signals: list[RawSignal], grounding: bool) -
         "date in India (festivals, sports fixtures, seasons). Do not invent viral moments."
     )
     return (
-        f"Today is {today}.\n\n{brand_context(brand)}\n\n"
-        f"Find trends this brand's audience cares about (see the audience, content pillars and story ideas "
-        f"above), plus broad India-wide moments and meme formats it could ride. Flag the no-go topics.\n"
+        f"Today is {today}.\n\n"
+        f"Audience to watch (use it only to choose which trends matter; never shape a trend around a brand): "
+        f"{brand.target_audience}. Their field: {brand.category}.\n"
+        f"No-go topics to flag: {', '.join(brand.no_go_topics)}.\n\n"
+        f"Report what is actually trending: India-wide moments and meme formats, plus what this audience is "
+        f"posting and joking about. Describe each trend as creators are doing it, with evidence quoted from the "
+        f"signals.\n"
         f"{search_note}\n\n"
         f"Raw signals from today's scan:\n\n{data}\n\n"
         f"Return {MIN_TRENDS + 2}-{MAX_TRENDS} trends."
@@ -91,9 +95,50 @@ def _norm(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
 
 
-def filter_trends(trends: list[Trend], brand: BrandBrain, allowed_sources: set[str]
+def _tokens(text: str) -> list[str]:
+    return [t for t in _norm(text).split() if len(t) > 2]
+
+
+def evidence_found(quote: str, signal_texts: list[str]) -> bool:
+    """True if a quoted piece of evidence really appears in today's signals (allowing light paraphrase)."""
+    q = _tokens(quote)
+    if len(q) < 2:
+        return False
+    qs = set(q)
+    for text in signal_texts:
+        words = set(_tokens(text))
+        if len(qs & words) >= max(2, int(len(qs) * 0.6)):
+            return True
+    return False
+
+
+def proof_problem(t: Trend, brand: BrandBrain, signal_texts: list[str] | None, grounded: bool) -> str:
+    """Why a trend lacks real-world proof, or '' if it is fine.
+
+    A trend must be something people are doing, not an idea written around the
+    brand: no brand names in it, a recognisable hook, and evidence that appears in
+    today's scan (or, for web-search trends, at least a quoted headline).
+    """
+    brand_words = {w for w in _tokens(brand.company)} | {_norm(p) for p in brand.products}
+    shaped = " ".join([t.name, t.format_or_mechanic, t.recognisable_hook]).lower()
+    if any(w and w in _norm(shaped).split() or (" " in w and w in _norm(shaped)) for w in brand_words):
+        return "Written around the brand instead of describing what creators are doing"
+    if not t.recognisable_hook.strip():
+        return "No recognisable hook (format, line, event or sound) a viewer would spot in 2 seconds"
+    if signal_texts is None:          # model-knowledge mode: nothing to check against
+        return ""
+    verified = [e for e in t.evidence if evidence_found(e, signal_texts)]
+    if verified:
+        return ""
+    if grounded and "web_search" in t.sources and any(len(_tokens(e)) >= 3 for e in t.evidence):
+        return ""
+    return "No proof in today's scan: none of its quoted evidence matches a real post, video or headline"
+
+
+def filter_trends(trends: list[Trend], brand: BrandBrain, allowed_sources: set[str],
+                  signal_texts: list[str] | None = None, grounded: bool = False
                   ) -> tuple[list[Trend], list[RejectedTrend]]:
-    """Drop sensitive / no-go / duplicate trends, fix sources and re-number ids."""
+    """Drop sensitive / no-go / unproven / duplicate trends, fix sources and re-number ids."""
     kept: list[Trend] = []
     rejected: list[RejectedTrend] = []
     seen: set[str] = set()
@@ -110,6 +155,10 @@ def filter_trends(trends: list[Trend], brand: BrandBrain, allowed_sources: set[s
         hit = match_no_go(f"{t.name}. {t.description}", brand.no_go_topics)
         if hit:
             rejected.append(RejectedTrend(trend=t, reason=f"Matches no-go topic '{hit[0]}' (keyword: '{hit[1]}')"))
+            continue
+        problem = proof_problem(t, brand, signal_texts, grounded)
+        if problem:
+            rejected.append(RejectedTrend(trend=t, reason=problem))
             continue
         srcs = [s for s in dict.fromkeys(t.sources) if s in allowed_sources]
         t = t.model_copy(update={"sources": srcs or ["model_knowledge"]})
@@ -193,12 +242,14 @@ def scout_trends(
         trend_list = r.data
 
     allowed = live_sources | ({"web_search"} if res.grounding_used else set())
-    res.trends, res.rejected = filter_trends(trend_list.trends, brand, allowed & VALID_SOURCES)
+    texts = [f"{s.title} {s.detail}" for s in run.signals] or None
+    res.trends, res.rejected = filter_trends(trend_list.trends, brand, allowed & VALID_SOURCES,
+                                             signal_texts=texts, grounded=res.grounding_used)
     if len(res.trends) < MIN_TRENDS:
         msg = f"Only {len(res.trends)} usable trends today (target is {MIN_TRENDS}-{MAX_TRENDS})."
         res.warnings.append(msg)
         log.warning(msg)
-    emit(f"🔎 Trend Scout: found {len(res.trends)} trends ({len(res.rejected)} rejected for safety)")
+    emit(f"🔎 Trend Scout: found {len(res.trends)} trends ({len(res.rejected)} rejected: unsafe or unproven)")
     return res
 
 
@@ -221,6 +272,10 @@ def print_result(res: ScoutResult) -> None:
         print(f"\n  [{t.id}] {t.name}   {_BADGE[t.momentum]} · post within {t.urgency_hours}h")
         print(f"       {t.description}")
         print(f"       format: {t.format_or_mechanic}")
+        if t.recognisable_hook:
+            print(f"       hook:   {t.recognisable_hook}")
+        for e in t.evidence[:3]:
+            print(f"       proof:  “{e}”")
         print(f"       origin: {t.platform_origin} · audio: {t.audio_hint} · sources: {', '.join(t.sources)}")
     if res.rejected:
         print(f"\nRejected trends & why ({len(res.rejected)})")
