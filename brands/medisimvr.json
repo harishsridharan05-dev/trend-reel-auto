@@ -20,16 +20,33 @@
   ],
   "target_audience": "Two audiences. (1) Medical, nursing and allied-health students and young doctors in India, 18-28, who follow student-life and med-ed content on Instagram and YouTube. (2) The people who choose training: deans, principals, medical-education and simulation-centre heads at medical and nursing colleges and hospitals, and healthcare skilling bodies, reached mainly on LinkedIn.",
   "brand_voice": "Confident, credible and warm. Clinically accurate. Light, relatable humour about student and hospital life is welcome, but never at the expense of patients, nurses, doctors or students. Plain English without hype words; light Hinglish only in student-life reels.",
-  "brand_colors": ["#13204D", "#1B5A9A", "#2BB5D8", "#55C27A"],
+  "brand_colors": [
+    "#13204D",
+    "#1B5A9A",
+    "#2BB5D8",
+    "#55C27A"
+  ],
   "dummy_offers": [
     "Book a demo at medisimvr.com",
     "Follow @medisimvr for more"
   ],
   "team_roster": [
-    {"name": "Intern", "vibe": "relatable student voice, good at POV and trend formats"},
-    {"name": "Simulation trainer", "vibe": "calm expert, demonstrates the VR lab"},
-    {"name": "Clinical advisor", "vibe": "doctor; credible, brief expert lines"},
-    {"name": "Student volunteer", "vibe": "expressive reactions, first time in VR"}
+    {
+      "name": "Intern",
+      "vibe": "relatable student voice, good at POV and trend formats"
+    },
+    {
+      "name": "Simulation trainer",
+      "vibe": "calm expert, demonstrates the VR lab"
+    },
+    {
+      "name": "Clinical advisor",
+      "vibe": "doctor; credible, brief expert lines"
+    },
+    {
+      "name": "Student volunteer",
+      "vibe": "expressive reactions, first time in VR"
+    }
   ],
   "no_go_topics": [
     "politics",
@@ -42,7 +59,11 @@
     "mocking patients, nurses, doctors or students",
     "implying VR replaces real clinical training"
   ],
-  "posting_platforms": ["Instagram Reels", "LinkedIn", "YouTube Shorts"],
+  "posting_platforms": [
+    "Instagram Reels",
+    "LinkedIn",
+    "YouTube Shorts"
+  ],
   "consented_voices": [],
   "about": "MediSim VR builds clinical-competency infrastructure for healthcare institutions. Its platform combines immersive VR simulation, AI-driven competency assessment, standardised clinical protocols and managed operations, so medical colleges, nursing institutions, hospitals and governments can deliver practical training that is measurable, repeatable and scalable. It was founded at IIT Madras (resident company, IIT Madras Research Park, Chennai) and was the first Indian company to be a resident of Johnson & Johnson Innovation – JLABS in Boston/Cambridge, USA. Co-founders: Sabarish Chandrasekaran (CEO), Dr. Adith Chinnaswami (laparoscopic surgeon, COO) and Jeno Manickam Durairaj (CTO). Kauvery Hospital Group is an investor. It set up India's first fully automated VR lab for MBBS students at the Pondicherry Institute of Medical Sciences. The problem it solves: institutions must train ever larger cohorts to be confident and competent from day one, but face limited faculty time, inconsistent practical exposure, restricted access to patients, little competency assessment, few chances for deliberate practice, and a regulatory push to competency-based education (NMC CBME). Purpose: every healthcare learner should have unlimited opportunities to practise before treating a real patient. Platform: Clinical Skills (protocol-based procedural training with guided and evaluation modes), Clinical Decision Making (interactive virtual patients with diverse scenarios), Foundational Sciences (immersive 3D anatomy and physiology), AI Competency Analytics (every interaction captured; objective performance insights, leaderboards and progress tracking for faculty). Labs are dedicated VR simulation rooms with kiosk-style VR stations where students practise independently. Every implementation includes the platform, the module library, analytics, VR infrastructure, faculty enablement, student onboarding, an institutional engagement team, a trained on-ground manager and continuous support. Motto lines: 'Healthcare Workforce Training. Reimagined.' and 'One partner. One platform. One accountable team.'",
   "key_facts": [
@@ -101,10 +122,35 @@
     "virtual reality medical training",
     "AI in healthcare india"
   ],
-  "trend_communities": ["medicalschool", "Residency", "nursing", "IndianMedicalStudents"],
-  "competitors": ["ubisim", "labster", "oxford medical simulation", "osso vr", "fundamentalvr", "simx",
-                  "medical holodeck", "3d organon", "laerdal", "gaumard"],
+  "trend_communities": [
+    "medicalschool",
+    "Residency",
+    "nursing",
+    "IndianMedicalStudents"
+  ],
+  "competitors": [
+    "ubisim",
+    "labster",
+    "oxford medical simulation",
+    "osso vr",
+    "fundamentalvr",
+    "simx",
+    "medical holodeck",
+    "3d organon",
+    "laerdal",
+    "gaumard"
+  ],
   "product_photo_style": "card",
   "website": "medisimvr.com",
-  "social_handles": ["Instagram @medisimvr", "LinkedIn @medisimvr", "YouTube @medisimvr"]
+  "social_handles": [
+    "Instagram @medisimvr",
+    "LinkedIn @medisimvr",
+    "YouTube @medisimvr"
+  ],
+  "trend_hashtags": [
+    "mbbs",
+    "medicalstudent",
+    "neetpg",
+    "nursingstudent"
+  ]
 }

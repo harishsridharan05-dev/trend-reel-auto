@@ -41,6 +41,7 @@ class BrandBrain(BaseModel):
     story_ideas: list[str] = Field(default_factory=list)        # example everyday problems the brand solves
     trend_search_terms: list[str] = Field(default_factory=list) # extra YouTube / Google News searches
     trend_communities: list[str] = Field(default_factory=list)  # extra subreddits
+    trend_hashtags: list[str] = Field(default_factory=list, description="Instagram hashtags to scan for this brand's audience")
     competitors: list[str] = Field(default_factory=list)        # never named in content
     product_photo_style: str = "cutout"               # cutout (background removed) | card (rounded photo)
     website: str = ""
