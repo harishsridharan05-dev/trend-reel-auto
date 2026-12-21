@@ -51,6 +51,8 @@ def decide(report: ReviewReport) -> tuple[bool, list[str]]:
         reasons.append("another company's branding is visible")
     if report.restricted_content_visible:
         reasons.append("alcohol, tobacco, weapons or gambling is visible")
+    if report.feels_like_ad:
+        reasons.append("it plays like an ad, not a story")
     for flag, label in (("hook_lands_in_2s", "hook"), ("captions_readable", "captions"),
                         ("product_visible", "product")):
         if not getattr(report, flag):

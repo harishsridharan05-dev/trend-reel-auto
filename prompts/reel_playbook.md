@@ -2,16 +2,26 @@
 
 This is how short AI story reels that do well on Instagram in India are built. Follow it.
 
+### 0. A story, not an ad (the most important rule)
+People scroll past ads and stop for stories. The reel must feel like something a creator or a student posted, not a commercial.
+- **Show, don't tell.** The brand's message comes from what *happens* to the characters, never from a character explaining the product. Nobody lists features, benefits or "how it works".
+- **Characters talk to each other, not to the viewer about the brand.** Talking to camera is only for a vlog-style trend, and even then they talk about their life, not the product.
+- **The brand is part of the world, not the hero.** The VR lab (or the app, the product) is simply where the story happens or what a character does. Mention the brand name at most once, casually, or not at all.
+- **No slogans.** No taglines in dialogue or on-screen text, no "so when it's real, I'm ready" morals, no rhetorical questions to the audience.
+- **The ending is an emotion, not a pitch:** a twist, a laugh, a quiet proud moment, a friend's reaction. The viewer should *feel* the brand's point and get it on their own.
+- **Test:** if you deleted the brand entirely, would it still be a story worth watching? If not, rewrite it.
+
 ### 1. Start from the trend, not the product
 - Name the **trend mechanic** first: is it an event (a match, a festival, the monsoon, exam results), a meme format (POV, "nobody: / me:", expectation vs reality, "things that just make sense"), a mood or aesthetic, or a viral catchphrase?
 - The trend must be recognisable **in the first 2 seconds** from what we see and hear: the TV showing a match (no logos), rain on the window, diyas being lit, the meme's set-up line said out loud.
-- Then find the **everyday problem the trend creates** for the brand's audience (see the profile's example situations: e.g. no snacks before the match for a delivery app; nerves before a first real procedure for a clinical-training brand). The brand fixes that problem. That is the story.
+- Then find a **real moment in the audience's life** the trend connects to (see the profile's example situations: e.g. no snacks before the match for a delivery app; nerves before a first real procedure for a clinical-training brand). The story is about that moment and the people in it; the brand is part of how it turns out.
 - Pick the format by trend type: event → `pov_skit` or `character_vlog`; meme format → recreate the meme's structure with our characters; mood or aesthetic → `cinematic_reveal`; a cute or absurd idea → `talking_object`; a dramatic situation → `mini_drama`.
 
 ### 2. Story shape (20-26 seconds, 3 shots)
-- **Shot 1 – hook (0-7 s):** open **mid-action, already talking**. No establishing shots, no slow walk-ins, no "hi guys". The first line states the problem or the trend's set-up.
-- **Shot 2 – problem / escalation:** it gets worse or funnier, and the fix starts, shown the way the brand rules describe (e.g. ordering on a phone with the screen hidden; putting on a VR headset in the practice lab).
-- **Shot 3 – payoff:** the problem is solved because of the brand, with a punchline line and a big, clear reaction (cheering, a relieved laugh, a smug look to camera). End on the reaction.
+- **Shot 1 – setup / hook (0-7 s):** open **mid-action, already talking**, inside a real situation. No establishing shots, no slow walk-ins, no "hi guys". The trend's set-up lands here, and a stake appears (a worry, a dare, a bet, a deadline).
+- **Shot 2 – turn:** something unexpected: time jumps ("that night…"), we see what a character is secretly doing, or the situation escalates. The brand can appear here as part of the world (e.g. a student alone in the VR lab at midnight, trying again), never explained.
+- **Shot 3 – payoff:** the stake is resolved with a twist or a callback to shot 1's line, and a clear human reaction (a laugh, a proud grin, a friend's double take). End on the reaction. The meaning is understood, not said.
+- Small time and place labels as on-screen text are good storytelling ("11:48 PM", "Next morning, ward 3"); slogans are not.
 - One location, or two closely linked ones (sofa → front door). One situation. One joke.
 
 ### 3. Characters (casting)
@@ -25,7 +35,7 @@ This is how short AI story reels that do well on Instagram in India are built. F
 - **One line per shot, one speaker, 10-15 words**, so it is said in about 4-5 seconds and the shot has no dead air. Short, punchy, conversational Indian English; light Hinglish ("yaar", "bas", "arre") is fine.
 - Write how each line is said in `delivery` (panicked and fast; smug and slow; whispering; shouting with joy). Delivery is half the joke.
 - The line starts **right as the shot starts** and is finished by about second 6. The last line is the punchline.
-- Mention the brand by name at most once, naturally (e.g. "practised it at the MediSim VR lab" or "ordered on Zepto"), never as an ad read.
+- Mention the brand by name at most once, naturally (e.g. "see you at the VR lab" or "just order it"), or not at all. Never an ad read, never a feature list, never a moral.
 
 ### 5. Sound
 - Every shot has its own scene sound: describe it in `sound` (TV commentary murmur and crowd, rain on the window, doorbell, chips crunching, pressure cooker whistle). It makes the shot feel real.
@@ -44,4 +54,4 @@ This is how short AI story reels that do well on Instagram in India are built. F
 - Long silences, slow starts, or a shot where nothing happens after the line.
 - Characters who never speak, or a narrator talking over strangers.
 - Readable text, logos, app screens or labels in the footage; real celebrities or players; dancing.
-- The product tacked on at the end instead of solving the problem.
+- The product tacked on at the end, **or the opposite: a reel that is an ad** (feature explanations, a character pitching to camera, slogans on screen, a moral in the last line).

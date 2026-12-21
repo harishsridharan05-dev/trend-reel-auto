@@ -17,7 +17,8 @@ Check:
   - each character's line is clearly audible and lip-synced; mumbled, cut-off or missing dialogue is a serious problem;
   - no dead air: a pause of more than about 1 second before a line, or a long silent hold after it, fails `pacing_ok` (`none` action, name the scene);
   - the cut between shots doesn't jump (people suddenly in different positions or clothes);
-  - the payoff lands: a clear reaction at the end, and the product solves the problem rather than being tacked on.
+  - the payoff lands: a twist or callback and a clear human reaction at the end; the brand is part of the story, not tacked on;
+  - `feels_like_ad`: true if a character explains, sells or praises the product, the on-screen text is a slogan or benefit, or the last line is a moral. A story reel must feel like a creator's post, not a commercial.
 - Names, numbers, crests or team emblems on clothing count as third-party branding / IP risk: add a `replace_visual` issue for that scene.
 - Stray text or numbers baked into the footage itself (e.g. "9/16" in a corner of an AI clip, random letters on signs) are AI artefacts: add a `replace_visual` issue for that scene.
 

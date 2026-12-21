@@ -249,7 +249,8 @@ class Storyboard(BaseModel):
     concept_id: str
     hook_text: str = Field(description="Bold text shown over the first 2 seconds, max ~6 words")
     scenes: list[Scene] = Field(description="5-6 scenes, 15-25 seconds in total")
-    end_card_cta: str = Field(description="Short call to action for the end card, max ~6 words")
+    end_card_cta: str = Field(description="Soft sign-off for the end card: the brand handle (e.g. '@medisimvr') "
+                                          "or empty. Never a sales line")
     music_mood: Literal["upbeat", "dramatic", "chill", "funny", "festive"] = "upbeat"
     # story reels: one continuous mini-story in 2-3 long AI shots with spoken dialogue
     style: Literal["montage", "story"] = "montage"
@@ -262,9 +263,10 @@ class Storyboard(BaseModel):
 
 class StoryShot(BaseModel):
     shot_no: int
-    beat: Literal["hook", "problem", "payoff"] = Field(description="hook = first shot (grabs attention in "
-                                                                  "the first 2 s), problem = it gets worse, "
-                                                                  "payoff = the brand solves it, punchline")
+    beat: Literal["hook", "problem", "payoff"] = Field(description="hook = setup, first shot (trend + a stake in "
+                                                                  "the first 2 s), problem = the turn or "
+                                                                  "escalation, payoff = twist/callback and a "
+                                                                  "human reaction (never a moral or pitch)")
     location: str = Field(description="Where this shot happens, a few words; reuse the same place when the "
                                       "story stays there")
     action: str = Field(description="What we see in ONE continuous ~8 s shot: who does what, expressions, "
@@ -349,6 +351,9 @@ class ReviewReport(BaseModel):
     restricted_content_visible: bool = Field(default=False, description="True if alcohol, cigarettes/vapes, "
                                              "weapons or gambling are visible in any frame")
     visual_quality: int = Field(description="0-10")
+    feels_like_ad: bool = Field(default=False, description="True if the reel plays like a commercial: "
+                                "characters explain or praise the product, slogans or benefit claims on screen, "
+                                "a moral in the last line")
     issues: list[ReviewIssue]
     pass_: bool = Field(alias="pass", description="Your overall verdict")
     summary: str = Field(default="", description="One sentence for the marketing team")
