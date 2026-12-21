@@ -163,7 +163,7 @@ def _end_card(brand: BrandBrain, cta: str, offer: str):
         pill = text_image(cta, 64, W - 200, weight="bold", fill=(*primary, 255), box=(255, 255, 255, 255), pad=36)
         card.alpha_composite(pill, ((W - pill.width) // 2, y))
         y += pill.height + 40
-    if offer:
+    if offer and offer.strip().lower() != (cta or "").strip().lower():
         off = text_image(offer, 44, W - 220, weight="semibold", fill=(255, 255, 255, 255),
                          box=(0, 0, 0, 90), pad=24)
         card.alpha_composite(off, ((W - off.width) // 2, y))
