@@ -62,7 +62,7 @@ def _trend(i):
 def _concept(tid, **kw):
     base = dict(concept_id="c00", trend_id=tid, title=f"Idea for {tid}", one_line_pitch="Speed is the joke.",
                 product_tie_in="Snacks arrive mid-scene", scene_outline=["hook", "twist", "payoff"],
-                tone="deadpan", target_emotion="laugh")
+                tone="deadpan", target_emotion="laugh", trend_element="the POV opener on screen at 0s")
     return ContentConcept(**{**base, **kw})
 
 

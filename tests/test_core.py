@@ -141,3 +141,21 @@ def test_schema_has_all_tables():
     with db.connect() as c:
         names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"trends", "concepts", "verdicts", "ai_reels", "team_scripts", "approvals", "api_cache", "runs"} <= names
+
+
+def test_daily_limit_fails_fast_without_retrying():
+    from core.retry import QuotaExhausted, with_retry
+
+    calls, sleeps = [], []
+    msg = ("429 RESOURCE_EXHAUSTED. Quota exceeded ... 'quotaId': 'GenerateRequestsPerDayPerProjectPerModel-FreeTier'"
+           " ... Please retry in 2h10.38s. 'retryDelay': '7210s'")
+
+    def boom():
+        calls.append(1)
+        raise RuntimeError(msg)
+
+    import pytest
+    with pytest.raises(QuotaExhausted) as e:
+        with_retry(boom, what="Gemini test", sleep=sleeps.append)
+    assert len(calls) == 1 and sleeps == []
+    assert "today's free-tier limit" in str(e.value) and "2.0 hours" in str(e.value)

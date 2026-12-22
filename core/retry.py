@@ -58,6 +58,11 @@ def suggested_delay(exc: BaseException) -> float | None:
     return float(m.group(1)) if m else None
 
 
+def is_daily_limit(exc: BaseException) -> bool:
+    """A per-day quota (e.g. the free tier's requests per day per model): retrying in minutes won't help."""
+    return is_rate_limit(exc) and "PerDay" in str(exc)
+
+
 def with_retry(
     fn: Callable[[], T],
     *,
@@ -76,6 +81,13 @@ def with_retry(
         try:
             return fn()
         except Exception as exc:  # noqa: BLE001 - classified below
+            if is_daily_limit(exc):
+                wait = suggested_delay(exc)
+                when = f" It resets in about {wait / 3600:.1f} hours." if wait else " It resets overnight."
+                raise QuotaExhausted(
+                    f"{what}: today's free-tier limit for this Gemini model is used up.{when} "
+                    "Try later, use another model in .env, or turn on Demo Cache Mode."
+                ) from exc
             if not is_retryable(exc) or attempt == attempts:
                 if is_rate_limit(exc):
                     raise QuotaExhausted(

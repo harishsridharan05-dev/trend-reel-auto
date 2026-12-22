@@ -1,6 +1,15 @@
-# TrendReel Agent (Zepto concept demo)
+# TrendReel Agent (MediSim VR)
 
-> **Internal concept demo · Not affiliated with Zepto.** Zepto is used only as an example brand. Every reel carries that watermark, and no real logo is ever used.
+> **Draft content for internal review.** The active brand is **MediSim VR** (IIT Madras–incubated VR medical training). Every reel carries a small watermark, no logo is ever generated, and nothing is posted automatically.
+
+### Brands
+
+Each brand is a profile in `brands/` that every agent reads: products, voice, audience, **key facts** (the only statistics content may state), **brand rules**, content pillars, story ideas, trend search terms, Reddit communities and competitors (never named).
+
+- `brands/medisimvr.json`: the active brand (default). Built from the company profile PDF and public sources.
+- `brands/zepto.json`: the original quick-commerce example.
+
+Switch with `BRAND=zepto` in `.env` (or point `BRAND_BRAIN_PATH` at any JSON file). Trend sources also search the brand's own terms and communities, so MediSim scans look at medical-student life, NEET PG, nursing and healthcare-VR news as well as general Indian trends.
 
 TrendReel finds what is trending in India today, pairs each trend with a brand's products, and decides whether each idea can be made as an **AI-generated reel** or should be **shot by the office team**. It then makes either a finished vertical MP4 or a shoot-ready call sheet (PDF). A person approves everything; **nothing is ever posted automatically.**
 
@@ -68,9 +77,9 @@ Your browser opens the app. On the **📡 Trend Radar** screen, either click **�
 
 ### Make it look like your brand (optional)
 
-- **Product photos:** put real photos in `assets/products/`, named after the product: `fresh-fruits-vegetables`, `snacks-beverages`, `dairy-breakfast`, `caf-items-coffee-quick-bites`, `personal-care-beauty`, `home-essentials`, `small-electronics-accessories`, `festival-party-supplies` (`.png`, `.jpg` or `.webp`; or upload them on the 🏷️ Brand Setup screen). Backgrounds are removed automatically. Until then, reels show a "PRODUCT PHOTO HERE" placeholder card.
+- **Product photos:** put real photos in `assets/products/`, named after the product in lower case with dashes (MediSim: `clinical-skills-vr`, `virtual-patients`, `3d-anatomy`, `ai-competency-analytics`, `vr-simulation-lab`, already taken from the company brochure), as `.png`, `.jpg` or `.webp`, or upload them on the 🏷️ Brand Setup screen. With the profile's `product_photo_style` set to `cutout` the background is removed; with `card` (MediSim) the whole photo is shown in a rounded card. Until a photo exists, reels show a "PRODUCT PHOTO HERE" placeholder card.
 - **Music:** download 3–5 royalty-free tracks from https://pixabay.com/music/ into `assets/music/`, named by mood: `upbeat_1.mp3`, `dramatic_1.mp3`, `chill_1.mp3`, `funny_1.mp3`. Without them, reels have voice only.
-- **Brand details, team roster, colours:** edit them on the 🏷️ Brand Setup screen (saved to `brand_brain.json`).
+- **Brand details, team roster, colours:** edit them on the 🏷️ Brand Setup screen (saved to the active `brands/<name>.json`).
 
 ---
 
@@ -212,7 +221,7 @@ Every source is optional. A missing key or blocked site is skipped with a warnin
 
 ### AI reel visuals and voice
 
-- **Story reels (default, `REEL_STYLE=story`)**: Gemini writes one mini-story for the trend (format: character vlog, POV skit, talking object, mini-drama or cinematic reveal) in 2-3 shots of about 8 s: hook → problem → payoff. Characters speak on camera; the AI video model voices and lip-syncs the lines. The same character and setting description is repeated in every shot's prompt, and a shot that continues the previous one starts from its last frame. Captions follow the dialogue, music plays quietly underneath, and code adds the hook text, product card, end card and watermark. About 1,200 ElevenLabs credits per 8 s shot (Veo 3.1 Lite with sound).
+- **Story reels (default, `REEL_STYLE=story`)**: Gemini writes one mini-story for the trend (format: character vlog, POV skit, talking object, mini-drama or cinematic reveal) in 2-3 shots of about 8 s: hook → problem → payoff. Characters speak on camera; the AI video model voices and lip-syncs the lines. The same character and setting description is repeated in every shot's prompt, and a shot that continues the previous one starts from its last frame. Captions follow the dialogue, music plays quietly underneath, and code adds the hook text, product card, end card and watermark. Budget about 2,424 ElevenLabs credits per 8 s shot (Veo 3.1 Lite with sound, 720p; some generations were charged half that, but plan on the full price), plus about 800 for the character keyframes: about 8,100 credits for a 3-shot reel.
 - **How the agents know how to make a reel**: `prompts/reel_playbook.md` is the shared craft guide (start from the trend's mechanic, story shape, casting, dialogue and delivery, scene sound and music mood, continuity, what ruins an AI reel). The Content Writer and the story writer both read it, and the self-review checks story reels against it. Edit it to change the house style.
 - **No dead air between shots**: each shot prompt tells the video model to start the line in the first half second and finish by about second 6. When joining, Whisper finds the speech in each clip and the dead air before and after it is cut (a short reaction is kept on the last shot), with tiny audio fades at each cut. Turn it off with `STORY_TRIM=0`.
 - **Where story clips come from**: the AI clip inbox first (`assets/ai_clips/`), then the ElevenLabs API (Pro plan). On Starter, make them through the ElevenLabs connection in a Claude chat: `python -m scripts.clip_jobs --concept c07` lists each shot's exact prompt and job id; save each finished clip as `assets/ai_clips/<job id>.mp4` (or `--add <job id> <file>`), then render with `python -m scripts.ai_reel --concept c07`. Tip for continuity: generate one picture of the characters first, edit it into a start frame for each shot, and start each video from its frame. If any shot is missing, the app makes a narrated montage instead and says which clips are needed.
@@ -234,7 +243,7 @@ If every source is down, trends come from the model's general knowledge and are 
 | Path | What |
 |---|---|
 | `config.py` | Model names, paths, flags (`DEMO_CACHE`, `VOICE_PROVIDER`) |
-| `brand_brain.json` | Brand memory read by every agent |
+| `brands/*.json` | Brand profiles read by every agent (`BRAND` picks one) |
 | `core/gemini_client.py` | Structured output, Search grounding, retry and backoff, same-day SQLite cache, demo replay |
 | `core/retry.py` | Exponential backoff for 429/RESOURCE_EXHAUSTED/5xx, with plain-English quota errors |
 | `core/db.py` | SQLite schema (`db/content.db`) and API cache |

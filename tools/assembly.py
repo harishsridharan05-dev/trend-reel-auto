@@ -31,6 +31,7 @@ W, H = config.VIDEO_SIZE
 FPS = config.VIDEO_FPS
 HOOK_S = 2.0
 END_CARD_S = 2.6
+SOFT_END_CARD_S = 1.8          # story reels: a quiet sign-off, not an ad slate
 KB_ZOOM = 1.14          # Ken Burns: how far stills zoom / pan
 
 
@@ -152,19 +153,36 @@ def _end_card(brand: BrandBrain, cta: str, offer: str):
         grad.putpixel((0, y), tuple(int(primary[i] * (1 - t * 0.5) + accent[i] * t * 0.5) for i in range(3)))
     card = grad.resize((W, H)).convert("RGBA")
     name = text_image(brand.company, 190, W - 160, weight="bold")                 # plain text, never a logo
-    card.alpha_composite(name, ((W - name.width) // 2, int(H * 0.30)))
+    if name.height > 260:                                                         # long names: keep them on one line
+        name = text_image(brand.company, 130, W - 120, weight="bold")
+    top = int(H * 0.30)
+    card.alpha_composite(name, ((W - name.width) // 2, top))
     tagline = text_image(brand.core_promise, 46, W - 220, weight="semibold", fill=(255, 255, 255, 230))
-    card.alpha_composite(tagline, ((W - tagline.width) // 2, int(H * 0.30) + name.height + 10))
-    y = int(H * 0.55)
+    card.alpha_composite(tagline, ((W - tagline.width) // 2, top + name.height + 10))
+    y = max(int(H * 0.55), top + name.height + 10 + tagline.height + 70)          # never overlap the tagline
     if cta:
         pill = text_image(cta, 64, W - 200, weight="bold", fill=(*primary, 255), box=(255, 255, 255, 255), pad=36)
         card.alpha_composite(pill, ((W - pill.width) // 2, y))
         y += pill.height + 40
-    if offer:
+    if offer and offer.strip().lower() != (cta or "").strip().lower():
         off = text_image(offer, 44, W - 220, weight="semibold", fill=(255, 255, 255, 255),
                          box=(0, 0, 0, 90), pad=24)
         card.alpha_composite(off, ((W - off.width) // 2, y))
     return ImageClip(np.asarray(card.convert("RGB"))).with_duration(END_CARD_S)
+
+
+def _soft_end_card(brand: BrandBrain, handle: str):
+    """Story reels: brand name and handle only, so the reel ends like a creator's post, not a commercial."""
+    from moviepy import ImageClip
+
+    primary = _hex((brand.brand_colors or ["#5B2D90"])[0])
+    card = Image.new("RGBA", (W, H), (*[int(c * 0.35) for c in primary], 255))
+    name = text_image(brand.company, 120, W - 160, weight="bold")
+    card.alpha_composite(name, ((W - name.width) // 2, int(H * 0.42)))
+    if handle.strip():
+        h = text_image(handle.strip(), 50, W - 220, weight="semibold", fill=(255, 255, 255, 200))
+        card.alpha_composite(h, ((W - h.width) // 2, int(H * 0.42) + name.height + 24))
+    return ImageClip(np.asarray(card.convert("RGB"))).with_duration(SOFT_END_CARD_S)
 
 
 def caption_clips(words: list, accent: tuple[int, int, int], until: float) -> list:
@@ -236,14 +254,19 @@ def assemble_reel(inp: AssemblyInput, brand: BrandBrain, out_path: Path) -> floa
         scene_clips.append(comp)
 
     body = concatenate_videoclips(scene_clips, method="chain")
-    end = _end_card(brand, sb.end_card_cta, inp.offer)
+    end = (_soft_end_card(brand, sb.end_card_cta) if sb.style == "story"
+           else _end_card(brand, sb.end_card_cta, inp.offer))
     video = concatenate_videoclips([body, end], method="chain")
     total = video.duration
 
     top = [video]
     if sb.hook_text.strip():
-        hook = text_image(sb.hook_text, 92, W - 140, weight="bold", fill=(255, 255, 255, 255),
-                          box=(*accent, 235), pad=34)
+        if sb.style == "story":     # creator-caption look, not an ad banner
+            hook = text_image(sb.hook_text, 78, W - 160, weight="bold", fill=(255, 255, 255, 255),
+                              stroke=6, stroke_fill=(0, 0, 0, 200))
+        else:
+            hook = text_image(sb.hook_text, 92, W - 140, weight="bold", fill=(255, 255, 255, 255),
+                              box=(*accent, 235), pad=34)
         hook_y = int(H * 0.13) if sb.style == "story" else int(H * 0.36)     # story: keep faces visible
         top.append(_overlay(hook, 0, min(HOOK_S, body.duration), ("center", hook_y), fade=0.1))
     if inp.words:

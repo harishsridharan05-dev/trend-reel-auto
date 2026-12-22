@@ -23,7 +23,7 @@ from core.brand import BrandBrain, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
 from tools.products import ensure_product_images, product_image, product_keys
-from tools.safety import brand_safety_flags, match_no_go, sanitize_text, soften_speed_claims, strip_invented_offers, wrap_untrusted
+from tools.safety import brand_flags, match_no_go, sanitize_text, soften_speed_claims, strip_invented_offers, wrap_untrusted
 
 log = get_logger(__name__)
 Emit = Callable[[str], None]
@@ -48,7 +48,8 @@ def build_storyboard_prompt(concept: ContentConcept, trend: Trend | None, brand:
         "trend": sanitize_text(trend.name, 100) if trend else "",
     }, ensure_ascii=False)
     keys = ", ".join(product_keys(brand))
-    return (f"Brand: {brand.company} — {brand.core_promise}. Voice: {brand.brand_voice}\n"
+    from core.brand import brand_context
+    return (f"{brand_context(brand)}\n\n"
             f"Available product_image_key values: {keys}\n\n{wrap_untrusted([data], label='concept')}\n\n"
             f"Write the storyboard for concept {concept.concept_id}.")
 
@@ -90,7 +91,9 @@ def clean_storyboard(sb: Storyboard, concept: ContentConcept, brand: BrandBrain)
         }))
     if len(scenes) < MIN_SCENES:
         raise StoryboardError(f"only {len(scenes)} usable scenes (need {MIN_SCENES}+)")
-    return sb.model_copy(update={"concept_id": concept.concept_id, "scenes": scenes,
+    # style and the story-only fields are set by code, never by the model (a montage is never a "story")
+    return sb.model_copy(update={"concept_id": concept.concept_id, "scenes": scenes, "style": "montage",
+                                 "story_format": "", "characters": "", "setting": "",
                                  "hook_text": no_offers(sb.hook_text), "end_card_cta": no_offers(sb.end_card_cta)}), warnings
 
 
@@ -150,7 +153,7 @@ def reel_safety_flags(sb: Storyboard, brand: BrandBrain) -> list[str]:
         if sc.dialogue:
             texts[f"shot {sc.scene_no} dialogue"] = sc.dialogue
         texts[f"scene {sc.scene_no} text"] = sc.on_screen_text
-    return brand_safety_flags(texts, brand.no_go_topics, brand.dummy_offers)
+    return brand_flags(texts, brand)
 
 
 def end_card_offer(concept: ContentConcept, brand: BrandBrain) -> str:
@@ -580,13 +583,15 @@ def render_story(concept: ContentConcept, brand: BrandBrain, sb: Storyboard, cli
     emit(f"💬 Captions: {len(words)} words of dialogue ({method} timings)")
 
     track, music_source = None, "none"
-    if config.ELEVEN_MUSIC and el.configured():
+    if not brand.reel_music:
+        emit("🎵 Music: none (the team adds a trending audio when posting)")
+    elif config.ELEVEN_MUSIC and el.configured():
         try:
             track, music_source = el.music(sb.music_mood, sum(durations) + END_CARD_S, theme=concept.title), "elevenlabs"
         except Exception as exc:  # noqa: BLE001
             from core.errors import friendly_error
             warnings.append(f"ElevenLabs music unavailable: {friendly_error(exc)[:140]}")
-    if track is None:
+    if track is None and brand.reel_music:
         track = pick_track(sb.music_mood, seed=concept.concept_id)
         music_source = "library" if track else "none"
     if track:

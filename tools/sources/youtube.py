@@ -53,7 +53,9 @@ def fetch() -> list[RawSignal]:
         ))
 
     since = (datetime.now(timezone.utc) - timedelta(days=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for q in SHORTS_QUERIES:
+    from tools.sources.base import brand_search_terms
+
+    for q in (*SHORTS_QUERIES, *brand_search_terms(4)):
         res = _get("search", {"part": "snippet", "q": q, "type": "video", "videoDuration": "short",
                               "regionCode": "IN", "relevanceLanguage": "en", "order": "viewCount",
                               "publishedAfter": since, "maxResults": 15})

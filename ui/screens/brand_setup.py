@@ -1,4 +1,4 @@
-"""Screen 1 · Brand Setup: edit brand_brain.json, upload product photos, edit the team roster."""
+"""Screen 1 · Brand Setup: edit the active brand profile, upload product photos, edit the team roster."""
 from __future__ import annotations
 
 import io
@@ -30,7 +30,8 @@ def _real_photo(key: str):
 
 def render(brand: BrandBrain) -> None:
     st.header("🏷️ Brand Setup")
-    st.caption("Every agent reads this Brand Brain. Saving writes `brand_brain.json`.")
+    st.caption(f"Every agent reads this Brand Brain. Saving writes `{config.BRAND_BRAIN_PATH.relative_to(config.ROOT)}`. "
+               "Switch brands with `BRAND=<name>` in `.env` (profiles live in `brands/`).")
 
     with st.form("brand"):
         c1, c2 = st.columns(2)
@@ -42,7 +43,7 @@ def render(brand: BrandBrain) -> None:
         c1, c2 = st.columns(2)
         products = c1.text_area("Products (one per line)", "\n".join(brand.products), height=200)
         usp = c2.text_area("USPs (one per line)", "\n".join(brand.usp), height=90)
-        offers = c2.text_area("Demo offers (one per line; the only offers agents may use)",
+        offers = c2.text_area("Offers / CTAs (one per line; the only ones agents may use)",
                               "\n".join(brand.dummy_offers), height=90)
         nogo = st.text_area("No-go topics (one per line)", "\n".join(brand.no_go_topics), height=110)
         platforms = st.text_input("Posting platforms (comma separated)", ", ".join(brand.posting_platforms))
@@ -56,11 +57,25 @@ def render(brand: BrandBrain) -> None:
                                 num_rows="dynamic", width="stretch", key="roster",
                                 column_config={"name": "Name", "vibe": "Vibe / strengths"})
         disclaimer = st.text_input("Watermark / disclaimer (shown on every reel)", brand.disclaimer)
+        with st.expander("🧠 Company knowledge (facts, rules and ideas every agent follows)"):
+            about = st.text_area("About the company", brand.about, height=160)
+            c1, c2 = st.columns(2)
+            facts = c1.text_area("Key facts: the only statistics content may state (one per line)",
+                                 "\n".join(brand.key_facts), height=220)
+            rules = c2.text_area("Brand rules (one per line)", "\n".join(brand.brand_rules), height=220)
+            pillars = c1.text_area("Content pillars (one per line)", "\n".join(brand.content_pillars), height=130)
+            ideas = c2.text_area("Story ideas (one per line)", "\n".join(brand.story_ideas), height=130)
+            terms = c1.text_area("Trend search terms (one per line)", "\n".join(brand.trend_search_terms), height=110)
+            subs = c2.text_area("Reddit communities (one per line, no r/)", "\n".join(brand.trend_communities), height=110)
+            comps = c1.text_area("Competitors (never named in content)", "\n".join(brand.competitors), height=110)
+            website = c2.text_input("Website", brand.website)
+            style = c2.selectbox("Product photo style", ["cutout", "card"],
+                                 index=["cutout", "card"].index(brand.product_photo_style),
+                                 help="cutout: background removed (physical products). card: whole photo in a rounded card (software, labs, screens).")
         submitted = st.form_submit_button("💾 Save Brand Brain", type="primary")
 
     if submitted:
         offers_list = _lines(offers)
-        bad = [o for o in offers_list if not o.upper().startswith("DEMO")]
         members = [TeamMember(name=str(r["name"]).strip(), vibe=str(r.get("vibe") or "").strip())
                    for r in roster.to_dict("records") if str(r.get("name") or "").strip() not in ("", "None", "nan")]
         try:
@@ -70,24 +85,25 @@ def render(brand: BrandBrain) -> None:
                 "usp": _lines(usp), "dummy_offers": offers_list, "no_go_topics": _lines(nogo),
                 "posting_platforms": [p.strip() for p in platforms.split(",") if p.strip()],
                 "brand_colors": colours, "team_roster": members,
-                "disclaimer": disclaimer.strip() or brand.disclaimer})
+                "disclaimer": disclaimer.strip() or brand.disclaimer,
+                "about": about.strip(), "key_facts": _lines(facts), "brand_rules": _lines(rules),
+                "content_pillars": _lines(pillars), "story_ideas": _lines(ideas),
+                "trend_search_terms": _lines(terms), "trend_communities": [c.removeprefix("r/") for c in _lines(subs)],
+                "competitors": _lines(comps), "website": website.strip(), "product_photo_style": style})
             BrandBrain.model_validate(new.model_dump())
             if not new.products:
                 raise ValueError("Add at least one product.")
-            if "not affiliated" not in new.disclaimer.lower():
-                raise ValueError("The disclaimer must keep the words “Not affiliated” for this demo.")
             save_brand(new)
         except (ValidationError, ValueError) as exc:
             st.error(f"Not saved: {exc}")
         else:
             st.success("Saved. New scans will use the updated Brand Brain.")
-            if bad:
-                st.warning("Offers that don't start with “DEMO” look like real promotions: " + "; ".join(bad))
             st.rerun()
 
     st.divider()
     st.subheader("📦 Product photos")
-    st.caption("AI reels place these on screen. Photos get their background removed automatically. "
+    st.caption("AI reels place these on screen. With the “cutout” style the background is removed automatically; "
+               "with “card” the whole photo is shown in a rounded card. "
                "Until you upload one, a labelled placeholder card is used.")
     cols = st.columns(4)
     for i, name in enumerate(brand.products):

@@ -96,7 +96,9 @@ def render(run: data.RunData | None, demo: bool) -> None:
                 f'<h4>{esc(t.name)}</h4><div class="tr-muted">{esc(t.description)}</div>'
                 f'<div style="margin-top:.5rem;font-size:.86rem"><b>Format:</b> {esc(t.format_or_mechanic)}</div>'
                 f'<div style="font-size:.86rem"><b>Audio:</b> {esc(t.audio_hint)}</div>'
-                f'<div class="tr-muted" style="margin-top:.4rem">Sources: {esc(", ".join(t.sources))}</div>'
+                + (f'<div style="font-size:.86rem"><b>Hook:</b> {esc(t.recognisable_hook)}</div>' if t.recognisable_hook else "")
+                + "".join(f'<div class="tr-muted" style="font-size:.8rem">“{esc(e)}”</div>' for e in t.evidence[:2])
+                + f'<div class="tr-muted" style="margin-top:.4rem">Sources: {esc(", ".join(t.sources))}</div>'
                 + (f'<div style="margin-top:.4rem">{chip("💡 " + used[0], "#E8F7EE", "#13804B")}</div>' if used else
                    f'<div style="margin-top:.4rem">{chip("no product fit", "#F1F1F4", "#5A5A6E")}</div>'
                    if t.name in rejected_names else "")

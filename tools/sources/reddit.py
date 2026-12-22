@@ -16,7 +16,9 @@ def fetch() -> list[RawSignal]:
                          user_agent=config.REDDIT_USER_AGENT, check_for_async=False)
     reddit.read_only = True
     out: list[RawSignal] = []
-    for sub in SUBREDDITS:
+    from core.brand import load_brand
+
+    for sub in (*SUBREDDITS, *load_brand().trend_communities):
         for post in reddit.subreddit(sub).top(time_filter="day", limit=PER_SUB):
             if post.over_18 or post.stickied:
                 continue

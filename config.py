@@ -18,12 +18,17 @@ load_dotenv(ROOT / ".env")
 # new keys. 3.6-flash is the newest Flash with demo-friendly latency (~5-8s;
 # 3.7/3.8-flash work but take 30-50s per call). 3.5-flash-lite answers in <1s.
 MODEL_REASONING = os.getenv("MODEL_REASONING", "gemini-3.6-flash")
+# When the reasoning model's free daily quota is used up, try these (Flash only: Flash-Lite judges too loosely).
+REASONING_FALLBACKS = [m.strip() for m in os.getenv("REASONING_FALLBACKS", "gemini-3.7-flash,gemini-3.8-flash").split(",") if m.strip()]
 MODEL_CHEAP = os.getenv("MODEL_CHEAP", "gemini-3.5-flash-lite")
 # Free-tier image quota can be zero; the AI Reel Producer falls back to Pexels.
 MODEL_IMAGE = os.getenv("MODEL_IMAGE", "gemini-3.1-flash-image")
 
 # ── Paths ─────────────────────────────────────────────────
-BRAND_BRAIN_PATH = ROOT / "brand_brain.json"
+BRANDS_DIR = ROOT / "brands"
+# The active brand: BRAND=medisimvr (default) → brands/medisimvr.json. BRAND_BRAIN_PATH overrides it.
+BRAND = os.getenv("BRAND", "medisimvr").strip().lower()
+BRAND_BRAIN_PATH = Path(os.getenv("BRAND_BRAIN_PATH") or BRANDS_DIR / f"{BRAND}.json")
 PROMPTS_DIR = ROOT / "prompts"
 ASSETS_DIR = ROOT / "assets"
 PRODUCTS_DIR = ASSETS_DIR / "products"

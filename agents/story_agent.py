@@ -49,10 +49,12 @@ def build_story_prompt(concept: ContentConcept, trend: Trend | None, brand: Bran
         "trend": sanitize_text(trend.name, 100) if trend else "",
         "trend_description": sanitize_text(trend.description, 300) if trend else "",
         "trend_format": sanitize_text(trend.format_or_mechanic, 200) if trend else "",
+        "trend_recognisable_hook": sanitize_text(trend.recognisable_hook, 200) if trend else "",
+        "trend_evidence": [sanitize_text(e, 140) for e in trend.evidence[:3]] if trend else [],
+        "trend_element": sanitize_text(concept.trend_element, 250),
     }, ensure_ascii=False)
-    return (f"Brand: {brand.company} ({brand.category}) — {brand.core_promise}.\n"
-            f"Brand voice: {brand.brand_voice}\nAudience: {brand.target_audience}\n"
-            f"No-go topics: {', '.join(brand.no_go_topics)}\n"
+    from core.brand import brand_context
+    return (f"{brand_context(brand)}\n\n"
             f"Available product_image_key values: {', '.join(product_keys(brand))}\n"
             f"Shots: {MIN_SHOTS}-{config.MAX_STORY_SHOTS}, each about {config.STORY_SHOT_SECONDS} seconds.\n"
             + (f"Production note from the AI feasibility judge (follow it): {sanitize_text(notes, 400)}\n" if notes else "")
@@ -84,7 +86,8 @@ def shot_prompt(script_characters: str, setting: str, style: str, location: str,
         how = f", {delivery.strip().rstrip('.')}," if delivery.strip() else ""
         parts.append(f'{who} says{how} in natural Indian English: "{dialogue.strip()}"')
         parts.append(f"Timing: the shot opens mid-moment and {who} starts speaking within the first half second, "
-                     "with no pause before the line; the line is finished by about second 6, then "
+                     "with no pause before the line; the line is finished by about second "
+                     f"{max(3, round(config.STORY_SHOT_SECONDS * 0.8))}, then "
                      + ("a big, clear reaction to end the reel." if last else "a brief natural reaction."))
         parts.append(f"Sound: lip-synced dialogue{'; ' + sound.strip().rstrip('.') if sound.strip() else ' and natural room sound'}"
                      ". No background music, no subtitles.")

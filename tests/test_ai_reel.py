@@ -149,3 +149,10 @@ def test_hook_duplicate_detection():
     from tools.assembly import _similar
     assert _similar("GUESTS ARRIVING IN 10 MINS", "Guests arriving in 10 mins?")
     assert not _similar("SNACK SQUAD UNLOCKED", "Guests arriving in 10 mins?")
+
+
+def test_montage_storyboard_is_never_marked_as_story():
+    """Gemini fills the Storyboard schema itself; code decides the style."""
+    sb_in = _sb([_scene(i) for i in range(1, 6)]).model_copy(update={"style": "story", "characters": "x"})
+    sb, _ = clean_storyboard(sb_in, _concept(), load_brand())
+    assert sb.style == "montage" and sb.characters == ""

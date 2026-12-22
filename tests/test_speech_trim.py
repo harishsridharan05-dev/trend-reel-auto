@@ -62,3 +62,19 @@ def test_shot_prompt_pins_timing_delivery_and_sound():
 def test_story_writer_gets_the_playbook():
     sp = story_system_prompt()
     assert "writer-director" in sp and "AI reel playbook" in sp and "dead air" in sp
+
+
+def test_captions_follow_reworded_ai_dialogue():
+    """If the clip says a different line than the script, captions show what is said."""
+    from tools.captions import dialogue_words, follow_audio
+    lines = ["I am fully ready now.", "Hello there friend."]
+    est = dialogue_words(lines, [8.0, 8.0])
+    heard = [("I'm", 0.3, 0.5), ("actually", 0.5, 0.9), ("ready", 0.9, 1.2), ("now", 1.2, 1.5),
+             ("hello", 8.3, 8.6), ("there", 8.6, 8.9), ("friend", 8.9, 9.3)]
+    words = follow_audio(lines, [8.0, 8.0], heard, est)
+    first = [w.text for w in words if w.line == 0]
+    assert first == ["I'm", "actually", "ready", "now."]          # follows the audio, script spelling where it matches
+    assert [w.text for w in words if w.line == 1] == ["Hello", "there", "friend."]
+    # a shot where Whisper heard noise keeps the script line
+    noisy = follow_audio(lines, [8.0, 8.0], heard[4:], est)
+    assert [w.text for w in noisy if w.line == 0] == ["I", "am", "fully", "ready", "now."]

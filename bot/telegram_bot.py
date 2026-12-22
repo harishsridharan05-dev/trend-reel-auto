@@ -20,7 +20,7 @@ from tools import telegram_approvals as tg
 
 log = get_logger("telegram_bot")
 
-HELP = ("TrendReel approvals bot (concept demo, not affiliated with the brand).\n"
+HELP = ("TrendReel approvals bot (draft content for internal review).\n"
         "/pending: items waiting for approval, with Approve / Reject buttons\n"
         "/calendar: this week's approved items\n"
         "Approving only schedules an item. Nothing is posted automatically.")

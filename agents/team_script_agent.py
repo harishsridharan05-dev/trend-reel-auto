@@ -17,7 +17,7 @@ from agents.schemas import (CallSheet, CallSheetBatch, CastMember, ContentConcep
 from core.brand import BrandBrain, load_brand, load_prompt
 from core.gemini_client import GeminiClient
 from core.logging_setup import get_logger
-from tools.safety import brand_safety_flags, match_no_go, sanitize_text, strip_invented_offers, wrap_untrusted
+from tools.safety import brand_flags, match_no_go, sanitize_text, strip_invented_offers, wrap_untrusted
 
 log = get_logger(__name__)
 Emit = Callable[[str], None]
@@ -63,9 +63,9 @@ def _jobs_block(jobs: list[TeamJob]) -> str:
 
 
 def _brand_block(brand: BrandBrain) -> str:
-    return json.dumps({"company": brand.company, "brand_voice": brand.brand_voice, "products": brand.products,
-                       "target_audience": brand.target_audience,
-                       "team_roster": [m.model_dump() for m in brand.team_roster]}, ensure_ascii=False, indent=1)
+    from core.brand import brand_context
+    roster = json.dumps([m.model_dump() for m in brand.team_roster], ensure_ascii=False)
+    return f"{brand_context(brand)}\n\nTeam roster (cast only from these): {roster}"
 
 
 # ── post-processing (enforced in code) ─────────────────────
@@ -135,7 +135,7 @@ def safety_flags(script: TeamScript, brand: BrandBrain) -> list[str]:
     texts = {"caption": script.caption, "cta": script.cta, "hook": script.hook.on_screen_text,
              **{f"shot {i}": s.dialogue_or_text for i, s in enumerate(script.shot_list, start=1)}}
     texts["hashtags"] = " ".join(t.lstrip("#") for t in script.hashtags)
-    return brand_safety_flags(texts, brand.no_go_topics, brand.dummy_offers)
+    return brand_flags(texts, brand)
 
 
 # ── main entry point ───────────────────────────────────────
@@ -157,7 +157,7 @@ def write_team_scripts(jobs: list[TeamJob], brand: BrandBrain | None = None, cli
         system=load_prompt("team_script"), temperature=0.7, cache_namespace="team_script").data
     try:
         copies = client.generate_structured(
-            SocialCopyBatch, f"Brand voice: {brand.brand_voice}\nAudience: {brand.target_audience}\n\n{block}",
+            SocialCopyBatch, f"{_brand_block(brand)}\n\n{block}",
             system=load_prompt("social_copy"), model=config.MODEL_CHEAP, temperature=0.8,
             cache_namespace="social_copy").data
         copy_map = {c.concept_id: c for c in copies.items}

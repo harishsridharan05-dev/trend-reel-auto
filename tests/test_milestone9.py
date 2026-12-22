@@ -200,3 +200,40 @@ def test_daily_scan_time_parsing():
     for bad in ("25:00", "9am", "09:60"):
         with pytest.raises(argparse.ArgumentTypeError):
             parse_time(bad)
+
+
+def test_medisim_profile_safety_rules():
+    """The MediSim VR profile: its competitors, healthcare no-go topics and approved statistics."""
+    import config
+    from core.brand import BrandBrain
+    from tools.safety import brand_flags, unapproved_stats
+
+    ms = BrandBrain.model_validate_json((config.BRANDS_DIR / "medisimvr.json").read_text(encoding="utf-8"))
+
+    def flags(text):
+        return brand_flags({"caption": text}, ms)
+
+    assert flags("92% of students reported increased confidence after VR training") == []
+    assert flags("1.5x higher skill retention, 1300+ modules, 15,000+ learners") == []
+    assert any("statistic '95%'" in f for f in flags("95% of students passed their viva"))
+    assert any("competitor" in f for f in flags("Better than Labster"))
+    assert any("replaces" in f for f in flags("VR replaces patients now"))
+    assert any("medical advice" in f for f in flags("This home remedy cures fever"))
+    assert flags("Practise blood pressure measurement and wound dressing in VR") == []
+    assert flags("Blinkit, obviously") == []                     # Zepto's competitors don't apply here
+    assert unapproved_stats("92% confident", []) == []            # no key facts → no stats check
+
+
+def test_product_photo_card_style(tmp_path, monkeypatch):
+    """Card style keeps the whole photo (no background removal) in a rounded card."""
+    from PIL import Image
+    import config
+    from tools import products
+    monkeypatch.setattr(config, "PRODUCTS_DIR", tmp_path)
+    monkeypatch.setattr(config, "MEDIA_CACHE_DIR", tmp_path / "cache")
+    Image.new("RGB", (400, 200), (200, 30, 30)).save(tmp_path / "vr-lab.png")
+    out = products.product_image("vr-lab", style="card")
+    card = Image.open(out)
+    assert out.name == "vr-lab.card.png" and card.mode == "RGBA"
+    assert card.getpixel((0, 0))[3] == 0                      # rounded corner is transparent
+    assert card.getpixel((card.width // 2, card.height // 2))[:3] == (200, 30, 30)

@@ -36,8 +36,16 @@ def _clamp(scores: JudgeScores) -> JudgeScores:
     return JudgeScores(**{f: max(0, min(10, int(getattr(scores, f)))) for f in SCORE_FIELDS})
 
 
-def to_verdict(a: JudgeAssessment) -> Verdict:
+TREND_CAP_NO_ELEMENT = 3
+
+
+def to_verdict(a: JudgeAssessment, concept: ContentConcept | None = None) -> Verdict:
     scores = _clamp(a.scores)
+    if concept is not None and not concept.trend_element.strip():
+        # A concept that can't say how the trend shows up is only using the trend as a label.
+        scores = scores.model_copy(update={"trend_format_match": min(scores.trend_format_match, TREND_CAP_NO_ELEMENT)})
+        if a.blocking_issue.strip().lower() in ("", "none"):
+            a = a.model_copy(update={"blocking_issue": "the trend is only a label: nothing in the reel makes it recognisable"})
     route, avg, low = route_for(scores)
     tip = a.ai_adaptation_tip.strip() if route == "human" else ""
     return Verdict(concept_id=a.concept_id, scores=scores, average=avg, minimum=low, route=route,
@@ -58,6 +66,7 @@ def concepts_block(concepts: list[ContentConcept]) -> str:
         "concept_id": c.concept_id, "title": sanitize_text(c.title, 120),
         "pitch": sanitize_text(c.one_line_pitch, 250), "product_tie_in": sanitize_text(c.product_tie_in, 200),
         "scenes": [sanitize_text(s, 200) for s in c.scene_outline], "tone": sanitize_text(c.tone, 60),
+        "trend_element": sanitize_text(c.trend_element, 250),
     }, ensure_ascii=False) for c in concepts]
     return wrap_untrusted(lines, label="concepts to judge")
 
@@ -78,14 +87,17 @@ def judge_concepts(concepts: list[ContentConcept], client: GeminiClient | None =
     if not concepts:
         return JudgeResult()
     emit(f"⚖️ Feasibility Judge: scoring {len(concepts)} concepts…")
-    prompt = f"{concepts_block(concepts)}\n\nAssess all {len(concepts)} concepts."
+    from core.brand import brand_context, load_brand
+    prompt = (f"{brand_context(load_brand())}\n\n{concepts_block(concepts)}\n\n"
+              f"Assess all {len(concepts)} concepts. Apply the brand rules above too: a concept that "
+              f"breaks one (e.g. needs something they forbid in AI video) is not AI-feasible.")
     r = client.generate_structured(JudgeOutput, prompt, system=load_prompt("feasibility_judge"),
                                    temperature=0.2, cache_namespace="feasibility_judge")
     got = {a.concept_id: a for a in r.data.assessments}
     verdicts = []
     for c in concepts:
         if c.concept_id in got:
-            verdicts.append(to_verdict(got[c.concept_id]))
+            verdicts.append(to_verdict(got[c.concept_id], c))
         else:
             log.warning("Feasibility Judge: no verdict for %s; defaulting to human", c.concept_id)
             verdicts.append(missing_verdict(c.concept_id))

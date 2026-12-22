@@ -35,7 +35,14 @@ def _feed(url: str) -> feedparser.FeedParserDict:
 def fetch() -> list[RawSignal]:
     out: list[RawSignal] = []
     errors: list[Exception] = []
-    for label, url in FEEDS.items():
+    from urllib.parse import quote_plus
+
+    from tools.sources.base import brand_search_terms
+
+    feeds = dict(FEEDS)
+    for term in brand_search_terms(6):      # the brand's own field (e.g. medical education news)
+        feeds[term] = f"{_BASE}/search?q={quote_plus(term)}+when:7d&{_LOCALE}"
+    for label, url in feeds.items():
         try:
             entries = _feed(url).entries[:PER_FEED]
         except requests.exceptions.ConnectionError:

@@ -46,6 +46,11 @@ class Trend(BaseModel):
     sensitivity_reason: str = Field(default="", description="Why it is sensitive, if flagged")
     sources: list[str] = Field(description="Which inputs support it: youtube, google_news, google_trends, "
                                            "reddit, instagram, web_search")
+    recognisable_hook: str = Field(default="", description="The exact thing a viewer recognises within 2 seconds: "
+                                   "the format's opening line or structure, the catchphrase, the event, or the sound")
+    evidence: list[str] = Field(default_factory=list, description="2-4 short quotes copied word-for-word from the raw "
+                                "signals (video titles, headlines, post captions) that show people doing this; for "
+                                "web_search trends, the headline or post title found")
 
 
 class TrendList(BaseModel):
@@ -71,6 +76,10 @@ class ContentConcept(BaseModel):
     tone: str = Field(description="e.g. deadpan, chaotic, wholesome, dramatic parody")
     target_emotion: str = Field(description="e.g. 'that's so me', nostalgia, FOMO, laugh")
     offer: str = Field(default="", description="Exactly one of the dummy offers, or empty")
+    audience: str = Field(default="", description="Who this reel is mainly for, per the brand's content strategy "
+                                                  "(e.g. 'students' or 'institutions')")
+    trend_element: str = Field(default="", description="What makes the trend instantly recognisable in THIS reel "
+                               "(its hook line, structure, event or sound) and how it appears in the first 2 seconds")
 
 
 class NoFit(BaseModel):
@@ -242,7 +251,8 @@ class Storyboard(BaseModel):
     concept_id: str
     hook_text: str = Field(description="Bold text shown over the first 2 seconds, max ~6 words")
     scenes: list[Scene] = Field(description="5-6 scenes, 15-25 seconds in total")
-    end_card_cta: str = Field(description="Short call to action for the end card, max ~6 words")
+    end_card_cta: str = Field(description="Soft sign-off for the end card: the brand handle (e.g. '@medisimvr') "
+                                          "or empty. Never a sales line")
     music_mood: Literal["upbeat", "dramatic", "chill", "funny", "festive"] = "upbeat"
     # story reels: one continuous mini-story in 2-3 long AI shots with spoken dialogue
     style: Literal["montage", "story"] = "montage"
@@ -255,16 +265,17 @@ class Storyboard(BaseModel):
 
 class StoryShot(BaseModel):
     shot_no: int
-    beat: Literal["hook", "problem", "payoff"] = Field(description="hook = first shot (grabs attention in "
-                                                                  "the first 2 s), problem = it gets worse, "
-                                                                  "payoff = the brand solves it, punchline")
+    beat: Literal["hook", "problem", "payoff"] = Field(description="hook = setup, first shot (trend + a stake in "
+                                                                  "the first 2 s), problem = the turn or "
+                                                                  "escalation, payoff = twist/callback and a "
+                                                                  "human reaction (never a moral or pitch)")
     location: str = Field(description="Where this shot happens, a few words; reuse the same place when the "
                                       "story stays there")
     action: str = Field(description="What we see in ONE continuous ~8 s shot: who does what, expressions, "
                                     "camera framing and movement. Visual only, no dialogue here")
     speaker: str = Field(description="Which character speaks (by name from `characters`), or empty for none")
     dialogue: str = Field(description="What that character says on camera, natural Indian English, light "
-                                      "Hinglish ok, 10-15 words (about 4-5 seconds), starting as the shot "
+                                      "in the brand's reel language, 10-15 words (about 4-5 seconds), starting as the shot "
                                       "starts. Empty if no one speaks")
     delivery: str = Field(default="", description="How the line is said: emotion and pace, e.g. 'panicked "
                                                   "and fast', 'smug, slow, to camera'. Empty if no dialogue")
@@ -342,6 +353,9 @@ class ReviewReport(BaseModel):
     restricted_content_visible: bool = Field(default=False, description="True if alcohol, cigarettes/vapes, "
                                              "weapons or gambling are visible in any frame")
     visual_quality: int = Field(description="0-10")
+    feels_like_ad: bool = Field(default=False, description="True if the reel plays like a commercial: "
+                                "characters explain or praise the product, slogans or benefit claims on screen, "
+                                "a moral in the last line")
     issues: list[ReviewIssue]
     pass_: bool = Field(alias="pass", description="Your overall verdict")
     summary: str = Field(default="", description="One sentence for the marketing team")

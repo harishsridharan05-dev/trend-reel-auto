@@ -1,0 +1,166 @@
+{
+  "demo_mode": true,
+  "disclaimer": "Draft concept · For internal review",
+  "company": "MediSim VR",
+  "category": "Healthcare education technology: VR clinical simulation and AI competency assessment for medical, nursing and allied-health institutions",
+  "core_promise": "Practise before you treat a real patient",
+  "products": [
+    "Clinical Skills VR",
+    "Virtual Patients",
+    "3D Anatomy",
+    "AI Competency Analytics",
+    "VR Simulation Lab"
+  ],
+  "usp": [
+    "Unlimited, safe practice before treating a real patient",
+    "A full program, not just headsets: lab setup, 1300+ simulation modules, faculty enablement, an on-ground manager, analytics and ongoing support",
+    "AI-based competency assessment with objective scores faculty can track",
+    "Aligned with NMC (India), GMC (UK) and AAMC (USA) frameworks; independently validated by CESI, USA",
+    "Founded at IIT Madras and incubated at Johnson & Johnson Innovation – JLABS"
+  ],
+  "target_audience": "Two audiences. (1) Medical, nursing and allied-health students and young doctors in India, 18-28, who follow student-life and med-ed content on Instagram and YouTube. (2) The people who choose training: deans, principals, medical-education and simulation-centre heads at medical and nursing colleges and hospitals, and healthcare skilling bodies, reached mainly on LinkedIn.",
+  "brand_voice": "Confident, credible and warm. Clinically accurate. Funny and relatable about student and hospital life, but never at the expense of patients, nurses, doctors or students. Plain English without hype words.",
+  "brand_colors": [
+    "#13204D",
+    "#1B5A9A",
+    "#2BB5D8",
+    "#55C27A"
+  ],
+  "dummy_offers": [
+    "Book a demo at medisimvr.com",
+    "Follow @medisimvr for more"
+  ],
+  "team_roster": [
+    {
+      "name": "Intern",
+      "vibe": "relatable student voice, good at POV and trend formats"
+    },
+    {
+      "name": "Simulation trainer",
+      "vibe": "calm expert, demonstrates the VR lab"
+    },
+    {
+      "name": "Clinical advisor",
+      "vibe": "doctor; credible, brief expert lines"
+    },
+    {
+      "name": "Student volunteer",
+      "vibe": "expressive reactions, first time in VR"
+    }
+  ],
+  "no_go_topics": [
+    "politics",
+    "religion",
+    "tragedies",
+    "competitor bashing",
+    "medical advice or treatment claims",
+    "graphic medical content",
+    "real patients or patient data",
+    "mocking patients, nurses, doctors or students",
+    "implying VR replaces real clinical training"
+  ],
+  "posting_platforms": [
+    "Instagram Reels",
+    "LinkedIn",
+    "YouTube Shorts"
+  ],
+  "consented_voices": [],
+  "about": "MediSim VR builds clinical-competency infrastructure for healthcare institutions. Its platform combines immersive VR simulation, AI-driven competency assessment, standardised clinical protocols and managed operations, so medical colleges, nursing institutions, hospitals and governments can deliver practical training that is measurable, repeatable and scalable. It was founded at IIT Madras (resident company, IIT Madras Research Park, Chennai) and was the first Indian company to be a resident of Johnson & Johnson Innovation – JLABS in Boston/Cambridge, USA. Co-founders: Sabarish Chandrasekaran (CEO), Dr. Adith Chinnaswami (laparoscopic surgeon, COO) and Jeno Manickam Durairaj (CTO). Kauvery Hospital Group is an investor. It set up India's first fully automated VR lab for MBBS students at the Pondicherry Institute of Medical Sciences. The problem it solves: institutions must train ever larger cohorts to be confident and competent from day one, but face limited faculty time, inconsistent practical exposure, restricted access to patients, little competency assessment, few chances for deliberate practice, and a regulatory push to competency-based education (NMC CBME). Purpose: every healthcare learner should have unlimited opportunities to practise before treating a real patient. Platform: Clinical Skills (protocol-based procedural training with guided and evaluation modes), Clinical Decision Making (interactive virtual patients with diverse scenarios), Foundational Sciences (immersive 3D anatomy and physiology), AI Competency Analytics (every interaction captured; objective performance insights, leaderboards and progress tracking for faculty). Labs are dedicated VR simulation rooms with kiosk-style VR stations where students practise independently. Every implementation includes the platform, the module library, analytics, VR infrastructure, faculty enablement, student onboarding, an institutional engagement team, a trained on-ground manager and continuous support. Motto lines: 'Healthcare Workforce Training. Reimagined.' and 'One partner. One platform. One accountable team.'",
+  "key_facts": [
+    "25+ institutions and labs across India and the UAE",
+    "1300+ simulation modules deployed",
+    "15,000+ healthcare learners trained / students onboarded",
+    "50k+ competency assessments completed",
+    "1,20,000+ (120k+) hours of hands-on simulation training",
+    "92% of students reported increased confidence after VR training",
+    "92% of students prefer VR training over the traditional approach",
+    "100% were able to apply learned skills in real-world procedures",
+    "1.5x higher skill acquisition and retention than conventional learning",
+    "96.7% of participants demonstrated improved performance",
+    "100% customer retention",
+    "Aligned with NMC (India), GMC (UK) and AAMC (USA) frameworks",
+    "Independently validated by the Center for Education, Simulation & Innovation (CESI), USA",
+    "Founded at IIT Madras; incubated at Johnson & Johnson Innovation – JLABS, Boston",
+    "Winner, Healthcare Startup of the Year, FICCI TANCARE 2022",
+    "BIRAC grant, Department of Biotechnology, Government of India",
+    "Featured at the Forbes Healthcare Leaders Summit, Middle East, 2024",
+    "Trusted partner of AIIMS Delhi; labs with Apollo, Manipal, Sri Ramachandra, KD Hospital and others; international expansion with United Arab Emirates University",
+    "India's first fully automated VR lab for MBBS students, at the Pondicherry Institute of Medical Sciences"
+  ],
+  "brand_rules": [
+    "Statistics and achievements: use only the key facts, worded as given. Never invent or round numbers, outcomes or rankings.",
+    "Partner and client names (AIIMS, Apollo, Johnson & Johnson, Harvard, IIT Madras and others) may appear only in text exactly as in the key facts, never as logos, never as an endorsement or quote, and should be checked with the marketing team before posting.",
+    "No quotes or testimonials attributed to real people unless they are in the key facts.",
+    "VR complements bedside and clinical training; it never replaces patients, faculty or clinical postings. Say 'practise before the real patient', not 'no need for patients'.",
+    "No medical advice to the public and no treatment or cure claims. The audience is learners and institutions, not patients.",
+    "Clinical accuracy matters: the audience includes doctors. AI video must not show detailed clinical procedures (injections, cannulation, CPR technique, surgery, hands on a patient); show people, emotions, the VR headset and the lab instead. Real procedures are shown only by the team, filmed in the actual VR lab with the real software.",
+    "No blood, wounds, gore or distressing patient imagery. No real patients or patient data; virtual patients are fine.",
+    "Students, nurses and doctors are the heroes of the story, never the butt of the joke; humour comes from relatable situations (first ward posting, viva nerves, first IV attempt), not from making them look incompetent.",
+    "Show the brand as the place to practise: a student putting on a VR headset, a VR station in the lab, a confident first real procedure afterwards. Never generate the MediSim VR logo; the name appears only as plain text added by code."
+  ],
+  "content_pillars": [
+    "Student life: relatable MBBS, nursing and intern moments, and how practice builds confidence",
+    "Inside the VR lab: what a session looks like, first-time reactions, kiosk-style practice",
+    "Proof: outcomes and milestones from the key facts",
+    "Faculty and institutions: competency-based education (NMC CBME), assessment and analytics",
+    "Healthcare days and moments: Doctors' Day (1 July), Nurses Day (12 May), World Health Day (7 April), World Patient Safety Day (17 September), NEET and exam seasons, convocations",
+    "Future of medical education: VR, AI and simulation in healthcare"
+  ],
+  "story_ideas": [
+    "A nursing student is nervous before her first real IV cannulation; she has already practised it many times in the VR lab",
+    "An MBBS student freezes in a viva when asked about a procedure he has only read about",
+    "An intern's first emergency shift: in VR she has already handled the virtual patient going critical",
+    "'Me reading the procedure 10 times' vs 'me practising it in VR' (expectation vs reality format)",
+    "A faculty member with 150 students and one mannequin; the VR lab gives everyone a turn",
+    "A student's mother asks how she learnt so fast; she points to the VR lab"
+  ],
+  "trend_search_terms": [
+    "medical student life india",
+    "nursing student india",
+    "MBBS student shorts",
+    "NEET PG",
+    "virtual reality medical training",
+    "AI in healthcare india"
+  ],
+  "trend_communities": [
+    "medicalschool",
+    "Residency",
+    "nursing",
+    "IndianMedicalStudents"
+  ],
+  "competitors": [
+    "ubisim",
+    "labster",
+    "oxford medical simulation",
+    "osso vr",
+    "fundamentalvr",
+    "simx",
+    "medical holodeck",
+    "3d organon",
+    "laerdal",
+    "gaumard"
+  ],
+  "product_photo_style": "card",
+  "website": "medisimvr.com",
+  "social_handles": [
+    "Instagram @medisimvr",
+    "LinkedIn @medisimvr",
+    "YouTube @medisimvr"
+  ],
+  "trend_hashtags": [
+    "mbbs",
+    "medicalstudent",
+    "neetpg",
+    "nursingstudent"
+  ],
+  "reel_language": "English only (natural Indian English). No Hinglish or other languages for now.",
+  "reel_music": false,
+  "content_strategy": [
+    "Alternate audiences: about half the reels speak to students (MBBS, nursing, allied health), half to institutions (deans, faculty, hospital trainers). Institution reels can still be funny, but they show why training this way works.",
+    "Goals, in order: viewers relate and share it ('this is so me', tag a friend); they come to trust MediSim VR as real, effective training; institutions want a demo. The demo invite belongs in the post caption, not in the video.",
+    "Tone: funny and relatable, and informative in the same reel: every reel leaves the viewer with one true, useful takeaway.",
+    "New characters for every reel; no recurring cast.",
+    "Reels are exported with voices and scene sound only; the team adds a trending Instagram audio when posting.",
+    "Volume: 4-6 AI reels a month (ElevenLabs credits); the rest of the calendar is team-shot reels from call sheets."
+  ]
+}
