@@ -19,7 +19,7 @@
     "Founded at IIT Madras and incubated at Johnson & Johnson Innovation – JLABS"
   ],
   "target_audience": "Two audiences. (1) Medical, nursing and allied-health students and young doctors in India, 18-28, who follow student-life and med-ed content on Instagram and YouTube. (2) The people who choose training: deans, principals, medical-education and simulation-centre heads at medical and nursing colleges and hospitals, and healthcare skilling bodies, reached mainly on LinkedIn.",
-  "brand_voice": "Confident, credible and warm. Clinically accurate. Light, relatable humour about student and hospital life is welcome, but never at the expense of patients, nurses, doctors or students. Plain English without hype words; light Hinglish only in student-life reels.",
+  "brand_voice": "Confident, credible and warm. Clinically accurate. Funny and relatable about student and hospital life, but never at the expense of patients, nurses, doctors or students. Plain English without hype words.",
   "brand_colors": [
     "#13204D",
     "#1B5A9A",
@@ -152,5 +152,15 @@
     "medicalstudent",
     "neetpg",
     "nursingstudent"
+  ],
+  "reel_language": "English only (natural Indian English). No Hinglish or other languages for now.",
+  "reel_music": false,
+  "content_strategy": [
+    "Alternate audiences: about half the reels speak to students (MBBS, nursing, allied health), half to institutions (deans, faculty, hospital trainers). Institution reels can still be funny, but they show why training this way works.",
+    "Goals, in order: viewers relate and share it ('this is so me', tag a friend); they come to trust MediSim VR as real, effective training; institutions want a demo. The demo invite belongs in the post caption, not in the video.",
+    "Tone: funny and relatable, and informative in the same reel: every reel leaves the viewer with one true, useful takeaway.",
+    "New characters for every reel; no recurring cast.",
+    "Reels are exported with voices and scene sound only; the team adds a trending Instagram audio when posting.",
+    "Volume: 4-6 AI reels a month (ElevenLabs credits); the rest of the calendar is team-shot reels from call sheets."
   ]
 }

@@ -583,13 +583,15 @@ def render_story(concept: ContentConcept, brand: BrandBrain, sb: Storyboard, cli
     emit(f"💬 Captions: {len(words)} words of dialogue ({method} timings)")
 
     track, music_source = None, "none"
-    if config.ELEVEN_MUSIC and el.configured():
+    if not brand.reel_music:
+        emit("🎵 Music: none (the team adds a trending audio when posting)")
+    elif config.ELEVEN_MUSIC and el.configured():
         try:
             track, music_source = el.music(sb.music_mood, sum(durations) + END_CARD_S, theme=concept.title), "elevenlabs"
         except Exception as exc:  # noqa: BLE001
             from core.errors import friendly_error
             warnings.append(f"ElevenLabs music unavailable: {friendly_error(exc)[:140]}")
-    if track is None:
+    if track is None and brand.reel_music:
         track = pick_track(sb.music_mood, seed=concept.concept_id)
         music_source = "library" if track else "none"
     if track:

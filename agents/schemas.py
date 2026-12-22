@@ -76,6 +76,8 @@ class ContentConcept(BaseModel):
     tone: str = Field(description="e.g. deadpan, chaotic, wholesome, dramatic parody")
     target_emotion: str = Field(description="e.g. 'that's so me', nostalgia, FOMO, laugh")
     offer: str = Field(default="", description="Exactly one of the dummy offers, or empty")
+    audience: str = Field(default="", description="Who this reel is mainly for, per the brand's content strategy "
+                                                  "(e.g. 'students' or 'institutions')")
     trend_element: str = Field(default="", description="What makes the trend instantly recognisable in THIS reel "
                                "(its hook line, structure, event or sound) and how it appears in the first 2 seconds")
 
@@ -273,7 +275,7 @@ class StoryShot(BaseModel):
                                     "camera framing and movement. Visual only, no dialogue here")
     speaker: str = Field(description="Which character speaks (by name from `characters`), or empty for none")
     dialogue: str = Field(description="What that character says on camera, natural Indian English, light "
-                                      "Hinglish ok, 10-15 words (about 4-5 seconds), starting as the shot "
+                                      "in the brand's reel language, 10-15 words (about 4-5 seconds), starting as the shot "
                                       "starts. Empty if no one speaks")
     delivery: str = Field(default="", description="How the line is said: emotion and pace, e.g. 'panicked "
                                                   "and fast', 'smug, slow, to camera'. Empty if no dialogue")

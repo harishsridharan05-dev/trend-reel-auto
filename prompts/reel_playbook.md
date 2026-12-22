@@ -11,6 +11,12 @@ People scroll past ads and stop for stories. The reel must feel like something a
 - **The ending is an emotion, not a pitch:** a twist, a laugh, a quiet proud moment, a friend's reaction. The viewer should *feel* the brand's point and get it on their own.
 - **Test:** if you deleted the brand entirely, would it still be a story worth watching? If not, rewrite it.
 
+### 0b. Funny, relatable, and worth knowing
+When the brand's content strategy asks for funny and informative reels, every reel does both:
+- **Relatable first:** a moment the audience instantly recognises from their own life ("this is so me"), played for a laugh.
+- **One real takeaway:** the viewer leaves knowing one true, useful thing, woven into the story, not lectured. Take it from the brand's key facts or from everyday training life (how practice builds confidence, what a first clinical posting is like). Never medical advice, never an invented statistic.
+- The takeaway lands through the story (what a character does, a time label, a callback), not through a character explaining it to camera.
+
 ### 1. Start from the trend, not the product
 - Name the **trend mechanic** first: is it an event (a match, a festival, the monsoon, exam results), a meme format (POV, "nobody: / me:", expectation vs reality, "things that just make sense"), a mood or aesthetic, or a viral catchphrase?
 - The trend must be recognisable **in the first 2 seconds** from what we see and hear: the TV showing a match (no logos), rain on the window, diyas being lit, the meme's set-up line said out loud.
@@ -32,7 +38,7 @@ People scroll past ads and stop for stories. The reel must feel like something a
 
 ### 4. Dialogue and voice
 - The characters' own voices come from the video model, with lip-sync. There is no separate narrator in a story reel.
-- **One line per shot, one speaker, 10-15 words**, so it is said in about 4-5 seconds and the shot has no dead air. Short, punchy, conversational Indian English; light Hinglish ("yaar", "bas", "arre") is fine.
+- **One line per shot, one speaker, 10-15 words**, so it is said in about 4-5 seconds and the shot has no dead air. Short, punchy and conversational, in the brand's reel language (follow it exactly: if it says English only, no Hinglish words at all).
 - Write how each line is said in `delivery` (panicked and fast; smug and slow; whispering; shouting with joy). Delivery is half the joke.
 - The line starts **right as the shot starts** and is finished by about second 6. The last line is the punchline.
 - Mention the brand by name at most once, naturally (e.g. "see you at the VR lab" or "just order it"), or not at all. Never an ad read, never a feature list, never a moral.

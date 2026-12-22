@@ -44,6 +44,9 @@ class BrandBrain(BaseModel):
     trend_hashtags: list[str] = Field(default_factory=list, description="Instagram hashtags to scan for this brand's audience")
     competitors: list[str] = Field(default_factory=list)        # never named in content
     product_photo_style: str = "cutout"               # cutout (background removed) | card (rounded photo)
+    content_strategy: list[str] = Field(default_factory=list)  # who the reels are for, goals, tone mix
+    reel_language: str = "Natural Indian English; light Hinglish is fine"
+    reel_music: bool = True        # False: export voices + scene sound only (the team adds trending audio)
     website: str = ""
     social_handles: list[str] = Field(default_factory=list)
 
@@ -62,12 +65,15 @@ def brand_context(brand: BrandBrain) -> str:
               f"Why customers choose it:\n{bullets(brand.usp)}",
               f"Audience: {brand.target_audience}",
               f"Brand voice: {brand.brand_voice}",
+              f"Language for all dialogue, voiceover and on-screen text: {brand.reel_language}",
               f"Platforms: {', '.join(brand.posting_platforms)}"]
     if brand.key_facts:
         parts.append(f"Key facts (the only facts and statistics content may state, worded as given):\n"
                      f"{bullets(brand.key_facts)}")
     if brand.brand_rules:
         parts.append(f"Brand rules (always follow):\n{bullets(brand.brand_rules)}")
+    if brand.content_strategy:
+        parts.append(f"Content strategy (follow it):\n{bullets(brand.content_strategy)}")
     if brand.content_pillars:
         parts.append(f"Content pillars:\n{bullets(brand.content_pillars)}")
     if brand.story_ideas:
