@@ -86,7 +86,8 @@ def shot_prompt(script_characters: str, setting: str, style: str, location: str,
         how = f", {delivery.strip().rstrip('.')}," if delivery.strip() else ""
         parts.append(f'{who} says{how} in natural Indian English: "{dialogue.strip()}"')
         parts.append(f"Timing: the shot opens mid-moment and {who} starts speaking within the first half second, "
-                     "with no pause before the line; the line is finished by about second 6, then "
+                     "with no pause before the line; the line is finished by about second "
+                     f"{max(3, round(config.STORY_SHOT_SECONDS * 0.8))}, then "
                      + ("a big, clear reaction to end the reel." if last else "a brief natural reaction."))
         parts.append(f"Sound: lip-synced dialogue{'; ' + sound.strip().rstrip('.') if sound.strip() else ' and natural room sound'}"
                      ". No background music, no subtitles.")

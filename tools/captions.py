@@ -70,11 +70,36 @@ def story_word_timings(lines: list[str], shot_durations: list[float], audio_path
     if not audio_path or not est:
         return est, "estimated"
     try:
-        heard = whisper_words(audio_path)
+        heard = whisper_per_shot(audio_path, shot_durations)
     except Exception as exc:  # noqa: BLE001 - captions must not stop the reel
         log.warning("Captions: Whisper unavailable for dialogue, using estimated timings (%s)", str(exc)[:120])
         return est, "estimated"
     return follow_audio(lines, shot_durations, heard, est), "whisper"
+
+
+def whisper_per_shot(audio_path: str, shot_durations: list[float]) -> list[tuple[str, float, float]]:
+    """Transcribe each shot's slice of the joined dialogue on its own.
+
+    Whisper's timings drift on the joined track, so a word near a cut can land in the
+    neighbouring shot ("...surgeon now. Wait!"). Per-shot slices keep every word in its shot.
+    """
+    import tempfile
+
+    import soundfile as sf
+
+    audio, sr = _load_16k(audio_path), 16_000
+    out: list[tuple[str, float, float]] = []
+    offset = 0.0
+    with tempfile.TemporaryDirectory() as tmp:
+        for n, dur in enumerate(shot_durations):
+            piece = audio[int(offset * sr): int((offset + dur) * sr)]
+            if len(piece) > sr // 4:
+                path = f"{tmp}/shot{n}.wav"
+                sf.write(path, piece, sr)
+                end = max(offset, offset + dur - 0.05)
+                out += [(t, min(offset + s, end), min(offset + e, offset + dur)) for t, s, e in whisper_words(path)]
+            offset += dur
+    return out
 
 
 def follow_audio(lines: list[str], shot_durations: list[float], heard: list[tuple[str, float, float]],
